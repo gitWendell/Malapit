@@ -1,0 +1,49 @@
+# Public rental discovery
+
+Public browsing starts at https://malapit.pages.dev/rentals. The map footer links to this directory. It provides server-rendered links to each currently available listing and its populated city and neighborhood pages.
+
+## What is published
+
+- A property has one canonical URL: `/rentals/<stable-id>/<title-slug>`. An earlier title slug redirects permanently to the current title. The map's normal View details action still opens its dialog; its underlying link can open the public page in another tab. Copying a real property's link now uses the canonical public page.
+- Property HTML includes photos, public location, rent and price basis, fees, deposit, advance, available-from date, lease terms, amenities and the lister's last confirmation. Unknown floor area stays omitted. The inquiry button opens the existing listing conversation flow, with sign-in when necessary.
+- `/places/<city>` and `/places/<city>/<neighborhood>` are generated from actual available listings. There are no generated empty barangay pages, invented inventory counts, keyword-volume claims, or mass-produced local advice.
+- Titles, descriptions, canonicals, Open Graph and Twitter previews are specific to the property/location. A property preview references its existing public photo endpoint. Breadcrumb structured data describes the actual visible hierarchy; no review ratings or search-result enhancements are promised.
+- `/sitemap.xml` is generated from current public inventory. `/robots.txt` advertises that sitemap and keeps private API paths out of crawling while permitting public property photos.
+
+Public pages use a field allowlist after the same public-location redaction and availability checks as the map. They do not use owner-only `findVisibleListing`, private rental units, invoices, inquiries or promotion orders. Account IDs, reviewer notes and owner email are excluded from page props and structured data. Approximate addresses and coordinates stay redacted, including inside streamed server-component data.
+
+Pending, paused, rented, withdrawn, stale, unknown-confirmation and fictional listings return 404 on these public routes, including for signed-in owners. Empty former location pages also return 404. Error responses and root query/account views send `X-Robots-Tag: noindex, follow`; the homepage also emits the corresponding robots metadata for query URLs. These are indexing instructions, not access controls; existing session and authorization rules still protect private records.
+
+There is no shared HTML or inventory cache. A pause, acceptance/rented change or 14-day expiry takes effect on the next page/sitemap/photo request. Social services and search engines can retain their own older copies until they recrawl; the privacy notice explains this. Do not include private addresses in descriptions or photographs when choosing an approximate location.
+
+Sponsored placement is still limited to matching map searches under the existing promotion rules. These directory and location pages use ordinary listing order. A Malapit promotion does not buy Google rankings.
+
+## Free checks
+
+```sh
+npm run check
+npm test
+npm run build
+node scripts/public-rentals-smoke-test.mjs
+npm run seo:check
+```
+
+The smoke test starts a new loopback-only Worker on port 5196 with its own D1 and local photo bucket, creates fictional properties through the normal APIs, checks HTML/previews/canonicals/privacy and state changes, then deletes only its own temporary test directory. It never writes production data or sends a payment, message to a real account, or push alert.
+
+`seo:check` is a read-only check of the live homepage, directory, sitemap, robots and up to five public properties. It makes a small bounded number of HTTP requests, requires no key or paid service, and does not submit anything to Google. It can run against a loopback preview with `npm run seo:check -- http://127.0.0.1:5188`.
+
+For a performance report, use Chrome's built-in Lighthouse panel on a public property page. Lighthouse is a technical diagnostic; its score does not measure rankings or renter demand. No paid keyword API, rank tracker, analytics service or new hosting plan is installed.
+
+## Google Search Console: account setup remains separate
+
+1. Sign in at https://search.google.com/search-console with the account that should own Malapit's search reports.
+2. Add the **URL prefix** `https://malapit.pages.dev/`. A Domain property needs control of the parent domain's DNS, which we do not have for `pages.dev`.
+3. Choose an offered ownership-verification method. For the HTML-file method, add Google's supplied file to `public/`, publish, and finish verification. For the HTML-tag method, add the exact supplied verification value to the site's metadata and publish before verifying. Neither method needs a paid domain or plan. Ownership is not assumed merely because the app uses Google sign-in.
+4. Submit `https://malapit.pages.dev/sitemap.xml` in Sitemaps.
+5. Inspect a current property URL and check the rendered page. Review indexed pages, search queries and clicks after Google processes the site.
+
+No Search Console property has been created or verified by this release, and the sitemap has not been submitted through a Google account. Publishing a sitemap helps discovery but does not guarantee indexing or a ranking.
+
+## What to measure next
+
+Start with Search Console's actual queries and clicks. Combine that with real inquiries and completed viewings before expanding to more areas. Source-attributed inquiries and sponsored impression/click tracking are future work; the promotion's current inquiry count covers all sources during its period. Do not present that count as Google or sponsored conversions.

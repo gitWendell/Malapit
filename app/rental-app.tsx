@@ -20,6 +20,7 @@ import { Empty, Logo, Modal, SignIn } from "./ui";
 import { PILOT_LIMITS } from "../lib/pilot-limits";
 import { isMetroManilaCity } from "../lib/philippine-locations";
 import { RELEASE_LABEL } from "../lib/release";
+import { rentalPath } from "../lib/public-rentals";
 
 const EMPTY_DATA: AppData = { session: null, listings: [], myListings: [], reviewListings: [], savedIds: [], inquiries: [], reports: [] };
 type Nav = "explore" | "saved" | "listings" | "inbox" | "review" | "rentals" | "promotions";
@@ -35,6 +36,7 @@ export default function RentalApp() {
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS), [sort, setSort] = useState("recommended"), [showDemo, setShowDemo] = useState(false);
   const [center, setCenter] = useState<[number, number]>([DEFAULT_CITY.lat, DEFAULT_CITY.lng]), [zoom, setZoom] = useState(DEFAULT_CITY.zoom);
   const [bounds, setBounds] = useState<MapBounds | null>(null);
+  const [initialInquiry, setInitialInquiry] = useState(false);
   const [hovered, setHovered] = useState(""), [detail, setDetail] = useState<Listing | null>(null), [panel, setPanel] = useState<"filters" | "about" | "signin" | null>(null);
   const [selectedHomeId, setSelectedHomeId] = useState(""), [mapFocusRequest, setMapFocusRequest] = useState(0), [mapViewRequest, setMapViewRequest] = useState(0);
   const mapPanel = useRef<HTMLElement | null>(null);
@@ -62,8 +64,8 @@ export default function RentalApp() {
     refresh().then(result => {
       const params = new URLSearchParams(window.location.search), id = params.get("home"), requestedNav = params.get("view");
       if (params.get("auth") === "failed") { notify("We couldn't finish signing you in. Please try again.", true); params.delete("auth"); window.history.replaceState(null, "", window.location.pathname + (params.size ? `?${params}` : "")); }
-      if (id) { const home = [...result.listings, ...result.myListings, ...DEMO_LISTINGS].find(p => p.id === id); if (home) setDetail(home); }
-      if (result.session && params.get("new") === "1") setListingForm(true);
+      if (id) { const home = [...result.listings, ...result.myListings, ...DEMO_LISTINGS].find(p => p.id === id); if (home) { setDetail(home); setCenter([home.lat, home.lng]); setZoom(14); setQuery(home.city); setSearchText(home.city); setSelectedHomeId(home.id); if (params.get("inquire") === "1") { setInitialInquiry(true); if (!result.session) setPanel("signin"); } } }
+      if (params.get("new") === "1") { if (result.session) setListingForm(true); else setPanel("signin"); }
       if (requestedNav === "rentals" || requestedNav === "promotions") setNav(requestedNav);
       if (result.session && ["saved", "listings", "inbox", "review"].includes(requestedNav || "")) setNav(requestedNav as Nav);
       if (result.session && requestedNav === "saved") { setQuery(""); setSearchText(""); setCenter([12.4, 122]); setZoom(6); }
@@ -93,14 +95,14 @@ export default function RentalApp() {
   const placement = useMemo(() => splitSponsored(matches, nav === "explore" && !showDemo, now), [matches, nav, showDemo, now]);
   const selectedHome = matches.find(home => home.id === selectedHomeId);
   const filterCount = (filters.type !== "All homes" ? 1 : 0) + (filters.maxPrice < 1000000 ? 1 : 0) + (filters.beds >= 0 ? 1 : 0) + filters.amenities.length + (filters.moveIn ? 1 : 0);
-  function openHome(home: Listing) { if (matches.some(p => p.id === home.id)) setSelectedHomeId(home.id); setDetail(home); const url = new URL(window.location.href); url.searchParams.set("home", home.id); window.history.replaceState(null, "", url); }
+  function openHome(home: Listing) { if (matches.some(p => p.id === home.id)) setSelectedHomeId(home.id); setInitialInquiry(false); setDetail(home); const url = new URL(window.location.href); url.searchParams.delete("inquire"); url.searchParams.set("home", home.id); window.history.replaceState(null, "", url); }
   function focusHome(home: Listing) {
     setSelectedHomeId(home.id); setHovered(""); setMapFocusRequest(n => n + 1); setMobileMap(true);
     if (window.matchMedia("(max-width: 760px)").matches) requestAnimationFrame(() => mapPanel.current?.scrollIntoView({
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "nearest",
     }));
   }
-  function closeHome() { setDetail(null); const url = new URL(window.location.href); url.searchParams.delete("home"); window.history.replaceState(null, "", url); }
+  function closeHome() { setDetail(null); setInitialInquiry(false); const url = new URL(window.location.href); url.searchParams.delete("home"); url.searchParams.delete("inquire"); window.history.replaceState(null, "", url); }
   function go(next: Nav) {
     if (next !== "explore" && !data.session) {
       if (next === "rentals" || next === "promotions") { setNav(next); setMobileMap(false); const url = new URL(window.location.href); url.searchParams.set("view", next); window.history.replaceState(null, "", url); }
@@ -149,7 +151,7 @@ export default function RentalApp() {
         <div className="collection-note"><Info size={14} /><span>{showDemo ? "Examples are fictional and cannot be rented." : <><strong>{RELEASE_LABEL}</strong> · Published listings only.</>}</span><button onClick={() => setShowDemo(v => !v)}>{showDemo ? "Hide examples" : "Preview example homes"}</button></div>
         {(bounds || filterCount > 0) && <div className="active-filters">{bounds && <button onClick={() => setBounds(null)}>Map area<X size={12} /></button>}{filterCount > 0 && <button onClick={() => setFilters(DEFAULT_FILTERS)}>Clear {filterCount} filter{filterCount > 1 ? "s" : ""}<X size={12} /></button>}</div>}
         <div className="results-scroll">{!loaded && !loadError ? <div className="loading-inline" role="status"><LoaderCircle className="spin" />Loading rentals…</div> : matches.length ? <>{placement.sponsored.length>0&&<section className="sponsored-results" aria-label="Sponsored matching rentals"><h3 className="sponsored-results-heading"><Megaphone size={17}/>Sponsored matches</h3><p className="sponsored-results-description">Paid placements that match your search. Sponsorship does not verify a property.</p><div className="property-grid">{placement.sponsored.map(propertyCard)}</div></section>}{placement.organic.length>0&&<>{placement.sponsored.length>0&&<h3 className="organic-results-title">More matching rentals</h3>}<div className="property-grid">{placement.organic.map(propertyCard)}</div></>}</> : <Empty title={nav === "saved" ? "No saved rentals yet" : !showDemo && !filterCount && !bounds ? `No rentals listed${query ? ` in ${query}` : ""} yet` : "No matching rentals"} description={nav === "saved" ? "Tap the heart on a listing to save it here." : !showDemo && !filterCount && !bounds ? "Be among the first to list a place here, or explore rentals in another area." : "Try another area, increase your budget, or remove a filter."} action={<div className="empty-rental-actions"><button className="button primary" onClick={() => { if (nav === "saved") go("explore"); else { setFilters(DEFAULT_FILTERS); setBounds(null); search(""); } }}>{nav === "saved" ? "Browse rentals" : "Browse all rentals"}</button>{nav !== "saved" && !showDemo && <button className="button secondary" onClick={createListing}>List a place</button>}</div>} />}
-          <footer className="results-footer"><span>Malapit / Philippines</span><nav aria-label="Website information"><a href="/guide">How to use</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><button onClick={() => setPanel("about")}>About Malapit<ArrowRight size={12} /></button></nav></footer>
+          <footer className="results-footer"><span>Malapit / Philippines</span><nav aria-label="Website information"><a href="/rentals">Browse by location</a><a href="/guide">How to use</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><button onClick={() => setPanel("about")}>About Malapit<ArrowRight size={12} /></button></nav></footer>
         </div>
       </section><section ref={mapPanel} className="map-pane" aria-label="Map search"><RentalMap listings={matches} center={center} zoom={zoom} viewRequest={mapViewRequest} selected={selectedHomeId} focusRequest={mapFocusRequest} hovered={hovered} onSelect={focusHome} onBounds={b => { setBounds(b); setQuery(""); setSearchText(""); }} />
         {showDemo && <div className="map-demo-label"><Info size={13} />Includes fictional example homes</div>}
@@ -176,7 +178,7 @@ export default function RentalApp() {
 
       </>}
     </main>}
-    {currentDetail && <HomeDetail home={currentDetail} now={now} session={data.session} saved={data.savedIds.includes(currentDetail.id)} onSave={() => save(currentDetail)} onClose={closeHome} onSignIn={() => setPanel("signin")} onRefresh={async () => { await refresh(); }} notify={notify} onManage={() => go("listings")} onConversation={id => { go("inbox"); const url = new URL(window.location.href); url.searchParams.set("inquiry", id); window.history.replaceState(null, "", url); }} />}
+    {currentDetail && <HomeDetail key={currentDetail.id} initialInquiry={initialInquiry} home={currentDetail} now={now} session={data.session} saved={data.savedIds.includes(currentDetail.id)} onSave={() => save(currentDetail)} onClose={closeHome} onSignIn={() => setPanel("signin")} onRefresh={async () => { await refresh(); }} notify={notify} onManage={() => go("listings")} onConversation={id => { go("inbox"); const url = new URL(window.location.href); url.searchParams.set("inquiry", id); window.history.replaceState(null, "", url); }} />}
     {panel === "signin" && <SignIn ready={data.pilot?.signInReady} local={data.pilot?.signInProvider === "local"} onClose={() => setPanel(null)} />}
     {panel === "filters" && <FilterModal filters={filters} onClose={() => setPanel(null)} onApply={f => { setFilters(f); setPanel(null); }} />}
     {panel === "about" && <Modal title="How Malapit works" onClose={() => setPanel(null)}><div className="about-content"><Logo /><p>Malapit means “near.” Find Philippine rentals by location, compare costs, and contact the lister.</p><div><span>01</span><section><h3>Choose an area.</h3><p>Set your location, budget, and property type. Browse the listings beside the map.</p></section></div><div><span>02</span><section><h3>Check the details.</h3><p>See rental prices, move-in costs, amenities, and the property's location.</p></section></div><div><span>03</span><section><h3>Ask about a viewing.</h3><p>Contact the lister about availability. Owners and renters arrange viewings and rental agreements directly.</p></section></div><a className="button primary" href="/guide">Watch the quick guide ↗</a><p className="about-note">Malapit is open for public beta. Published owner listings appear first; you can choose to preview fictional examples. Basic listings and inquiries are free.</p></div></Modal>}
@@ -211,7 +213,7 @@ function PropertyCard({ home, now, selected, saved, onSave, onLocate, onOpen, on
       <AvailabilityNote home={home} now={now} />
       <div className="card-features">{home.amenities.filter(a => ["Furnished", "Pet friendly", "Parking", "Wi-Fi"].includes(a)).slice(0, 2).map(a => <span key={a}>{a}</span>)}</div>
     </button>
-    <div className="card-actions"><button className="card-map-link" onClick={onLocate} aria-label={`Center map on ${home.title}`} aria-pressed={selected}><MapPin size={12} />{selected ? "Selected on map" : "Show on map"}</button><button className="card-details-link" onClick={onOpen} aria-label={`View details for ${home.title}`}>View details<ArrowRight size={13} /></button></div>
+    <div className="card-actions"><button className="card-map-link" onClick={onLocate} aria-label={`Center map on ${home.title}`} aria-pressed={selected}><MapPin size={12} />{selected ? "Selected on map" : "Show on map"}</button><a className="card-details-link" href={home.isDemo ? `/?home=${encodeURIComponent(home.id)}` : rentalPath(home)} onClick={e => { if (e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); onOpen(); } }} aria-label={`View details for ${home.title}`}>View details<ArrowRight size={13} /></a></div>
   </article>;
 }
 

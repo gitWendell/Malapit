@@ -60,3 +60,13 @@ test('old sign-in links land safely on Pages before a same-origin login', () => 
   });
   assert.equal(publicAddressRedirect(request).headers.get('location'), origin + '/?view=rentals');
 });
+
+test('public discovery pages on either old address redirect to the canonical site', () => {
+  for (const old of ['https://malapit.malapit-ph.workers.dev', 'https://malapit-test.malapit-ph.workers.dev']) {
+    for (const path of ['/rentals', '/rentals/fictional-id/fictional-property', '/places/cebu-city/lahug', '/sitemap.xml', '/robots.txt']) {
+      const response = publicAddressRedirect(new Request(old + path));
+      assert.equal(response.status, 307);
+      assert.equal(response.headers.get('location'), origin + path);
+    }
+  }
+});

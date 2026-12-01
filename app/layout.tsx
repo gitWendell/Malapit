@@ -32,7 +32,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <head><link rel="manifest" href="/manifest.webmanifest" crossOrigin="use-credentials" /></head>
+      <head><link rel="manifest" href="/manifest.webmanifest" crossOrigin="use-credentials" /><link rel="preload" href="/fonts/figtree-variable.ttf" as="font" type="font/ttf" crossOrigin="anonymous" /></head>
       <body className="antialiased">{children}</body>
     </html>
   );

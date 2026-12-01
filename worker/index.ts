@@ -80,7 +80,13 @@ const worker = {
     if(env.DB&&user&&response.ok&&["POST","PATCH"].includes(request.method)&&(/^\/api\/(rentals|inquiries|promotions)(\/|$)/.test(url.pathname)||url.pathname==="/api/notifications/push/test")){
       ctx.waitUntil(dispatchNotifications(env.DB,pushConfiguration(env)).catch(()=>console.warn("Notification delivery will retry on the next scheduled check.")));
     }
-    return auth.response(response);
+    const result = auth.response(response);
+    // Account/query views are not separate public search results. Photos remain
+    // crawlable for property previews; API records never become search pages.
+    if ((url.pathname === "/" && url.searchParams.size > 0) || (url.pathname.startsWith("/api/") && !url.pathname.startsWith("/api/media/")) || response.status >= 400) {
+      result.headers.set("X-Robots-Tag", "noindex, follow");
+    }
+    return result;
   },
 };
 

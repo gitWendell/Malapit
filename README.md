@@ -1,6 +1,6 @@
 # Malapit
 
-Public beta **0.4.0**, released December 1, 2026. [Open Malapit](https://malapit.pages.dev/) · [Release notes](docs/releases/0.4.0.md). Published listings appear by default; fictional examples require an explicit preview.
+Public beta **0.5.0**, released December 1, 2026. [Open Malapit](https://malapit.pages.dev/) · [Release notes](docs/releases/0.5.0.md). Published listings appear by default; fictional examples require an explicit preview.
 
 A map-based rental marketplace for the Philippines. Renters can browse nearby homes and compare prices. Owners can submit properties, place map pins, upload photos, and manage inquiries. The same account also opens **My Rentals**, a private area for units and accepted owner–renter connections.
 
@@ -10,6 +10,7 @@ This public beta uses **Cloudflare Pages + Workers Free + D1 Free**, with **Supa
 
 ## Features
 
+- Public property pages with individual sharing previews, available city/neighborhood pages, a live sitemap and free SEO checks. See [public rental discovery](docs/seo.md).
 - Optional ₱199 sponsored search placement for seven days, clear Sponsored labels, up to two rotating matching cards, and unchanged organic filtering and price sorting.
 - Private promotion orders, separate from rent: owner transfer reports, operator receipt checks, fixed periods, correction history and full-refund records. Sales start closed until the first configured operator adds receiving details and opens orders.
 - OpenStreetMap with linked property cards and price pins, city search, budget and home filters.

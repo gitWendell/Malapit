@@ -8,10 +8,11 @@ import { api, today } from "../lib/client";
 import { Modal } from "./ui";
 import AvailabilityNote from "./availability-note";
 import { availabilityDate, getAvailability, isListingVisible } from "../lib/availability";
+import { publicUrl, rentalPath } from "../lib/public-rentals";
 
-type Props = { home: Listing; now: number; session: Session; saved: boolean; onSave: () => void; onClose: () => void; onSignIn: () => void; onRefresh: () => Promise<void>; notify: (message: string, error?: boolean) => void; onManage: () => void; onConversation: (id: string) => void };
-export default function HomeDetail({ home, now, session, saved, onSave, onClose, onSignIn, onRefresh, notify, onManage, onConversation }: Props) {
-  const [photo, setPhoto] = useState(0), [inquire, setInquire] = useState(false), [busy, setBusy] = useState(false), [sent, setSent] = useState(false);
+type Props = { home: Listing; now: number; session: Session; saved: boolean; initialInquiry?: boolean; onSave: () => void; onClose: () => void; onSignIn: () => void; onRefresh: () => Promise<void>; notify: (message: string, error?: boolean) => void; onManage: () => void; onConversation: (id: string) => void };
+export default function HomeDetail({ home, now, session, saved, initialInquiry = false, onSave, onClose, onSignIn, onRefresh, notify, onManage, onConversation }: Props) {
+  const [photo, setPhoto] = useState(0), [inquire, setInquire] = useState(initialInquiry && !!session), [busy, setBusy] = useState(false), [sent, setSent] = useState(false);
   const [sentId, setSentId] = useState("");
   const [reporting, setReporting] = useState(false), [reason, setReason] = useState(""), [shareLink, setShareLink] = useState("");
   async function send(e: React.FormEvent<HTMLFormElement>) {
@@ -25,7 +26,7 @@ export default function HomeDetail({ home, now, session, saved, onSave, onClose,
     catch (e) { notify(e instanceof Error ? e.message : "Please try again.", true); } finally { setBusy(false); }
   }
   async function share() {
-    const url = new URL(window.location.href); url.search = ""; url.searchParams.set("home", home.id);
+    const url = home.isDemo ? new URL(`/?home=${encodeURIComponent(home.id)}`, window.location.origin) : new URL(publicUrl(rentalPath(home)));
     try { await navigator.clipboard.writeText(url.toString()); notify("Property link copied."); } catch { setShareLink(url.toString()); }
   }
   const date = new Date(home.availableFrom).toLocaleDateString("en-PH", { month: "long", day: "numeric", year: "numeric", timeZone: "Asia/Manila" });
