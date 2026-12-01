@@ -56,7 +56,7 @@ const worker = {
       if(auth.local)redirectHeaders.append("Set-Cookie",`__malapit_local_auth=${signOut ? "" : ["renter", "other"].includes(url.searchParams.get("test_as") ?? "") ? url.searchParams.get("test_as") : "1"}; Path=/; HttpOnly; SameSite=Lax${signOut ? "; Max-Age=0" : ""}`);
       return auth.response(new Response(null, { status:302, headers:redirectHeaders }));
     }
-    const user = await auth.identity(url.pathname === "/api/data" || /^\/api\/inquiries\/[^/]+\/viewings$/.test(url.pathname) || url.pathname === "/api/rentals" || url.pathname.startsWith("/api/rentals/") || url.pathname === "/api/notifications" || url.pathname.startsWith("/api/notifications/"));
+    const user = await auth.identity(url.pathname === "/api/data" || url.pathname === "/api/promotions" || url.pathname.startsWith("/api/promotions/") || /^\/api\/inquiries\/[^/]+\/viewings$/.test(url.pathname) || url.pathname === "/api/rentals" || url.pathname.startsWith("/api/rentals/") || url.pathname === "/api/notifications" || url.pathname.startsWith("/api/notifications/"));
     let binding = ctx.props?.CONNECTORS;
     // Local preview emulates the same request-scoped capability. This branch and
     // the auxiliary service binding are absent from production builds.
@@ -77,7 +77,7 @@ const worker = {
       };
     }
     const response = await runWithIdentity(user, () => runWithConnectorBinding(binding, () => handler.fetch(request, env, ctx)));
-    if(env.DB&&user&&response.ok&&["POST","PATCH"].includes(request.method)&&(/^\/api\/(rentals|inquiries)(\/|$)/.test(url.pathname)||url.pathname==="/api/notifications/push/test")){
+    if(env.DB&&user&&response.ok&&["POST","PATCH"].includes(request.method)&&(/^\/api\/(rentals|inquiries|promotions)(\/|$)/.test(url.pathname)||url.pathname==="/api/notifications/push/test")){
       ctx.waitUntil(dispatchNotifications(env.DB,pushConfiguration(env)).catch(()=>console.warn("Notification delivery will retry on the next scheduled check.")));
     }
     return auth.response(response);

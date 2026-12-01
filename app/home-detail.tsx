@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { ArrowRight, Bath, BedDouble, CalendarDays, Check, ChevronLeft, ChevronRight, Flag, Heart, MapPin, Maximize, MessageCircle, Navigation, Share2, UserRound } from "lucide-react";
 import type { Listing, Session } from "../lib/types";
+import { isSponsored } from "../lib/promotions";
 import { money } from "../lib/types";
 import { api, today } from "../lib/client";
 import { Modal } from "./ui";
@@ -40,7 +41,7 @@ export default function HomeDetail({ home, now, session, saved, onSave, onClose,
     </div>
     {home.isDemo && <div className="demo-detail">Example home · Photos, location, prices, and owner details are fictional. This property is not offered for rent.</div>}
     <div className="detail-layout"><article className="detail-main">
-      <div className="eyebrow">{home.city.toUpperCase()} · {home.type.toUpperCase()}</div><h1>{home.title}</h1><p className="detail-address"><MapPin size={16} />{home.address}{!home.exactLocation && <span>Approximate location</span>}</p>
+      {isSponsored(home,now)&&<span className="sponsored-detail-label">Sponsored listing · paid placement</span>}<div className="eyebrow">{home.city.toUpperCase()} · {home.type.toUpperCase()}</div><h1>{home.title}</h1><p className="detail-address"><MapPin size={16} />{home.address}{!home.exactLocation && <span>Approximate location</span>}</p>
       <div className="detail-availability"><AvailabilityNote home={home} now={now} /><p>{home.isDemo ? "Fictional example date. This rental is not available." : confirmation.confirmed === null ? "Awaiting lister confirmation." : `Reported by the lister on ${availabilityDate(confirmation.confirmed)}.`}</p></div>
       <div className="detail-specs"><span><BedDouble size={20} />{home.bedrooms === 0 ? "Studio" : `${home.bedrooms} bedroom${home.bedrooms > 1 ? "s" : ""}`}</span><span><Bath size={20} />{home.bathrooms} bathroom{home.bathrooms > 1 ? "s" : ""}</span>{home.area != null && home.area > 0 && <span><Maximize size={19} />{home.area} m²</span>}</div>
       <section className="detail-section"><h3>About this rental</h3>{home.description.split("\n\n").map((p, i) => <p key={i}>{p}</p>)}</section>

@@ -99,6 +99,13 @@
       "when": 1795771614921,
       "tag": "0013_inquiry_viewings",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1796090873367,
+      "tag": "0014_sponsorships",
+      "breakpoints": true
     }
   ]
 }

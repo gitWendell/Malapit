@@ -1,4 +1,5 @@
 import { identity, getDb, eq, and, gte, or, desc, listingRecord, publicListing, routeError } from "../../../lib/server";
+import { sponsoredUntil } from "../../../lib/promotions-server";
 import { inquiryViewingSummary, inquiryViewingActivity } from "../../../lib/inquiry-viewings-server";
 import { sql, getTableColumns } from "drizzle-orm";
 import { inquiryRentalSummary } from "../../../lib/inquiry-rentals-server";
@@ -15,9 +16,9 @@ export async function GET(request: Request) {
   try {
     const user = await identity(), db = getDb();
     const now = Date.now();
-    const active = await db.select().from(listings).where(and(eq(listings.status, "published"), gte(listings.confirmedAt, new Date(now - AVAILABILITY_WINDOW_MS).toISOString()))).orderBy(desc(listings.createdAt)).limit(250);
-    const own = user ? await db.select().from(listings).where(eq(listings.ownerId, user.userId)).orderBy(desc(listings.createdAt)) : [];
-    const review = user?.isAdmin ? await db.select().from(listings).where(or(eq(listings.status, "pending"), eq(listings.status, "changes_requested"))).orderBy(desc(listings.createdAt)) : [];
+    const active = await db.select({ ...getTableColumns(listings), sponsoredUntil }).from(listings).where(and(eq(listings.status, "published"), gte(listings.confirmedAt, new Date(now - AVAILABILITY_WINDOW_MS).toISOString()))).orderBy(desc(listings.createdAt)).limit(250);
+    const own = user ? await db.select({ ...getTableColumns(listings), sponsoredUntil }).from(listings).where(eq(listings.ownerId, user.userId)).orderBy(desc(listings.createdAt)) : [];
+    const review = user?.isAdmin ? await db.select({ ...getTableColumns(listings), sponsoredUntil }).from(listings).where(or(eq(listings.status, "pending"), eq(listings.status, "changes_requested"))).orderBy(desc(listings.createdAt)) : [];
     const saved = user ? await db.select().from(savedHomes).where(eq(savedHomes.userId, user.userId)) : [];
     const messages = user ? await db.select({ ...getTableColumns(inquiries), listingStatus: sql<string | null>`(SELECT current.status FROM listings current WHERE current.id=inquiries.listing_id LIMIT 1)`, reply: inquiryReplyPreview, latestMessage: inquiryLastMessage, rentalSummary: inquiryRentalSummary, viewingSummary: inquiryViewingSummary }).from(inquiries).where(user.isAdmin ? undefined : or(eq(inquiries.renterId, user.userId), eq(inquiries.ownerId, user.userId))).orderBy(desc(sql`max(${inquiryActivity},${inquiryViewingActivity})`), desc(inquiries.id)).limit(100) : [];
     const flags = user?.isAdmin ? await db.select().from(reports).orderBy(desc(reports.createdAt)).limit(100) : [];

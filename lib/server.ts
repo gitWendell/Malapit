@@ -11,7 +11,7 @@ export async function identity() {
 }
 export async function requireUser() { const user = await identity(); if (!user) throw new HttpError(401, "Sign in to continue."); return user; }
 export function checkOrigin(request: Request) { const origin = request.headers.get("origin"); if ((origin && origin !== new URL(request.url).origin) || request.headers.get("sec-fetch-site") === "cross-site") throw new HttpError(403, "Please submit this request from Malapit."); }
-export function listingRecord(row: typeof listings.$inferSelect): Listing { const { data, ...rest } = row; return { ...JSON.parse(data), ...rest } as Listing; }
+export function listingRecord(row: typeof listings.$inferSelect): Listing { const { data, ...rest } = row; return { ...JSON.parse(data), sponsoredUntil: null, ...rest } as Listing; }
 export function publicListing(row: typeof listings.$inferSelect): Listing {
   const property = listingRecord(row);
   if (!property.exactLocation) return { ...property, address: `${property.neighborhood}, ${property.city}`, lat: Math.round(property.lat * 1000) / 1000, lng: Math.round(property.lng * 1000) / 1000 };

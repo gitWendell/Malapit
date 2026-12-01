@@ -13,7 +13,7 @@ export const inquiries = sqliteTable("inquiries", {
   renterEmail: text("renter_email").notNull(), message: text("message").notNull(), moveIn: text("move_in").notNull(),
   occupants: integer("occupants").notNull(), reply: text("reply").notNull().default(""),
   isDemo: integer("is_demo").notNull().default(0), createdAt: text("created_at").notNull(),
-});
+}, table => [index("inquiries_promotion_period").on(table.listingId, table.isDemo, table.createdAt)]);
 export const inquiryMessages = sqliteTable("inquiry_messages", {
   seq: integer("seq").primaryKey({ autoIncrement: true }), id: text("id").notNull().unique(),
   inquiryId: text("inquiry_id").notNull().references(() => inquiries.id, { onDelete: "cascade" }),
@@ -167,3 +167,26 @@ export const inquiryViewingEvents = sqliteTable('inquiry_viewing_events', {
   seq: integer('seq').primaryKey({ autoIncrement: true }), viewingId: text('viewing_id').notNull().references(() => inquiryViewings.id),
   action: text('action').notNull(), actorId: text('actor_id').notNull(), note: text('note').notNull().default(''), createdAt: text('created_at').notNull(),
 }, table => [index('inquiry_viewing_events_viewing').on(table.viewingId, table.seq)]);
+
+export const sponsorshipSettings = sqliteTable('sponsorship_settings', {
+  id: integer('id').primaryKey(), operatorId: text('operator_id'), enabled: integer('enabled', { mode: 'boolean' }).notNull().default(false),
+  destination: text('destination'), version: integer('version').notNull().default(1), updatedAt: text('updated_at').notNull(),
+}, table => [check('sponsorship_settings_singleton', sql`${table.id}=1 AND ${table.version}>0 AND ${table.enabled} IN(0,1)`)]);
+export const sponsorshipOrders = sqliteTable('sponsorship_orders', {
+  id: text('id').primaryKey(), listingId: text('listing_id').notNull().references(() => listings.id), ownerId: text('owner_id').notNull(), ownerName: text('owner_name').notNull(), operatorId: text('operator_id').notNull(),
+  listingTitle: text('listing_title').notNull(), city: text('city').notNull(), priceCents: integer('price_cents').notNull(), days: integer('days').notNull(), termsVersion: text('terms_version').notNull(), destination: text('destination').notNull(),
+  status: text('status').notNull().default('awaiting_payment'), version: integer('version').notNull().default(1), reportCount: integer('report_count').notNull().default(0),
+  reference: text('reference').notNull().default(''), referenceKey: text('reference_key').notNull().default(''), paidOn: text('paid_on'), reportNote: text('report_note').notNull().default(''),
+  startsAt: text('starts_at'), endsAt: text('ends_at'), receivedAt: text('received_at'), refundedAt: text('refunded_at'), refundReference: text('refund_reference').notNull().default(''),
+  reason: text('reason').notNull().default(''), updatedBy: text('updated_by').notNull(), updatedAt: text('updated_at').notNull(), createdAt: text('created_at').notNull(), createdDay: text('created_day').notNull(),
+}, table => [index('sponsorship_owner').on(table.ownerId, table.createdAt), index('sponsorship_operator').on(table.operatorId, table.status, table.createdAt), index('sponsorship_daily').on(table.ownerId, table.createdDay), index('sponsorship_active').on(table.status, table.endsAt),
+  uniqueIndex('sponsorship_open_listing').on(table.listingId).where(sql`${table.status} IN('awaiting_payment','payment_review','correction_needed','active')`),
+  check('sponsorship_status', sql`${table.status} IN('awaiting_payment','payment_review','correction_needed','active','stopped','expired','cancelled','refunded')`),
+  check('sponsorship_amount', sql`${table.priceCents}=19900 AND ${table.days}=7 AND ${table.termsVersion}='2026-12-01'`),
+]);
+export const sponsorshipEvents = sqliteTable('sponsorship_events', {
+  seq: integer('seq').primaryKey({ autoIncrement: true }), orderId: text('order_id').notNull().references(() => sponsorshipOrders.id), version: integer('version').notNull(), action: text('action').notNull(), actorId: text('actor_id').notNull(), reason: text('reason').notNull(), details: text('details').notNull(), createdAt: text('created_at').notNull(),
+}, table => [uniqueIndex('sponsorship_event_version').on(table.orderId, table.version)]);
+export const sponsorshipReferences = sqliteTable('sponsorship_references', {
+  key: text('key').primaryKey(), orderId: text('order_id').notNull().references(() => sponsorshipOrders.id),
+});

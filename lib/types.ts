@@ -6,7 +6,7 @@ export type Listing = {
   type: string; price: number; priceBasis: string; bedrooms: number; bathrooms: number; area: number | null; description: string;
   photos: string[]; amenities: string[]; deposit: number; advance: number; monthlyFees: number; utilities: string;
   minLease: number; availableFrom: string; role: string; exactLocation: boolean; status: ListingStatus;
-  reviewNote: string; createdAt: string; confirmedAt: string; isDemo?: boolean;
+  reviewNote: string; createdAt: string; confirmedAt: string; isDemo?: boolean; sponsoredUntil?: string | null;
 };
 export type Session = { userId: string; displayName: string; email: string; isAdmin: boolean } | null;
 export type Inquiry = { id: string; listingId: string; listingTitle: string; listingStatus?: string | null; ownerId: string; renterId: string; renterName: string; renterEmail: string; message: string; moveIn: string; occupants: number; reply: string; viewing?: import("./inquiry-viewings").InquiryViewing | null; rental?: import("./inquiry-rentals").InquiryRentalSummary | null; isDemo: number; createdAt: string; lastMessage?: { body: string; senderName: string; role: "owner" | "renter" | "reviewer"; createdAt: string } | null };

@@ -1,6 +1,6 @@
 # Malapit
 
-Public beta **0.3.1**, released November 27, 2026. [Open Malapit](https://malapit.pages.dev/) · [Release notes](docs/releases/0.3.1.md). Published listings appear by default; fictional examples require an explicit preview.
+Public beta **0.4.0**, released December 1, 2026. [Open Malapit](https://malapit.pages.dev/) · [Release notes](docs/releases/0.4.0.md). Published listings appear by default; fictional examples require an explicit preview.
 
 A map-based rental marketplace for the Philippines. Renters can browse nearby homes and compare prices. Owners can submit properties, place map pins, upload photos, and manage inquiries. The same account also opens **My Rentals**, a private area for units and accepted owner–renter connections.
 
@@ -10,6 +10,8 @@ This public beta uses **Cloudflare Pages + Workers Free + D1 Free**, with **Supa
 
 ## Features
 
+- Optional ₱199 sponsored search placement for seven days, clear Sponsored labels, up to two rotating matching cards, and unchanged organic filtering and price sorting.
+- Private promotion orders, separate from rent: owner transfer reports, operator receipt checks, fixed periods, correction history and full-refund records. Sales start closed until the first configured operator adds receiving details and opens orders.
 - OpenStreetMap with linked property cards and price pins, city search, budget and home filters.
 - Public browsing, account-owned saved homes, and two-way inquiry conversations with dated follow-ups and preserved earlier replies.
 - Clear next steps in each inquiry: optional viewing, agreed rental details, acceptance and the current rent bill.
@@ -31,11 +33,11 @@ This public beta uses **Cloudflare Pages + Workers Free + D1 Free**, with **Supa
 - Earlier provider test receipts remain private. New HitPay sandbox requests are retired; normal payment screens use the owner’s receiving details.
 - A phone-friendly [video and written guide](https://malapit.pages.dev/guide), using fictional local demonstration data and English narration.
 
-The 18 sample homes are fictional and labeled. They are separate from submitted listings. Sample inquiries do not contact anyone externally. Inquiry conversations keep the original question and earlier lister reply, then append follow-up messages from the renter, lister or existing reviewer. Replies update while a conversation is open. The notification bell shows messages, rental invitations, bills and payment updates. Optional browser/Android push needs permission; email and SMS are not sent. My Rentals invitations and bills appear inside the app; Malapit does not email them. Owners can create bills manually or opt into full-calendar-month bills after reviewing the rent and dates. Owners check their own original records before confirming receipt. Malapit does not collect, hold or transfer money. Owners provide receiving details and confirm their own receipts. Repairs, payment-proof uploads, live payment processing, paid promotions, email/SMS notifications, and automated ownership verification are not implemented.
+The 18 sample homes are fictional and labeled. They are separate from submitted listings. Sample inquiries do not contact anyone externally. Inquiry conversations keep the original question and earlier lister reply, then append follow-up messages from the renter, lister or existing reviewer. Replies update while a conversation is open. The notification bell shows messages, rental invitations, bills and payment updates. Optional browser/Android push needs permission; email and SMS are not sent. My Rentals invitations and bills appear inside the app; Malapit does not email them. Owners can create bills manually or opt into full-calendar-month bills after reviewing the rent and dates. Owners check their own original records before confirming receipt. Malapit does not collect, hold or transfer money. Owners provide receiving details and confirm their own receipts. Repairs, payment-proof uploads, live payment processing, email/SMS notifications, and automated ownership verification are not implemented.
 
 Renters pay owners in their own bank or wallet app. Malapit does not automatically verify transfers. Integrated provider checkout is not active. Optional browser push is configured separately and must be enabled by each user for their device. Earlier sandbox endpoints no longer create payment requests; existing private test receipts are retained.
 
-The [revenue proposal](docs/monetization-options.md) recommends optional owner management services and later featured listings. Monthly reports and downloads are now part of the free test. Its example prices are ideas to test, not active offers. Direct payment remains available; there are no Malapit subscriptions or transaction charges in the app.
+The [revenue plan](docs/monetization-options.md) starts with optional sponsored listings. Monthly reports and downloads are now part of the free test. The user-approved promotion offer is ₱199 for seven days when the configured operator opens sales. Owner subscription prices remain ideas to test. Direct rent payment remains available. No subscription or rent transaction charge is added.
 
 Follow-up messaging allows 100 new messages per person per Philippine day and 20,000 stored messages across the free test. The original inquiry and its earlier reply remain stored separately. History loads 30 messages at a time. Messages are appended rather than edited.
 
