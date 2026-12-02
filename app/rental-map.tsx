@@ -8,10 +8,10 @@ import { shortMoney } from "../lib/types";
 
 export type MapBounds = { south: number; north: number; west: number; east: number };
 type Props = { listings?: Listing[]; center: [number, number]; zoom?: number; viewRequest?: number; selected?: string; focusRequest?: number;
-  hovered?: string; onSelect?: (p: Listing) => void; onBounds?: (b: MapBounds) => void;
+  hovered?: string; onSelect?: (p: Listing) => void; onBounds?: (b: MapBounds) => void; onReset?: () => void;
   onPick?: (p: [number, number]) => void; onConfirmPick?: (p: [number, number]) => void; pickValue?: [number, number] | null; compact?: boolean };
 
-export default function RentalMap({ listings = [], center, zoom = 13, viewRequest = 0, selected, focusRequest = 0, hovered, onSelect, onBounds, onPick, onConfirmPick, pickValue, compact }: Props) {
+export default function RentalMap({ listings = [], center, zoom = 13, viewRequest = 0, selected, focusRequest = 0, hovered, onSelect, onBounds, onReset, onPick, onConfirmPick, pickValue, compact }: Props) {
   const container = useRef<HTMLDivElement>(null), map = useRef<Leaflet.Map | null>(null);
   const library = useRef<typeof Leaflet | null>(null), markers = useRef<Leaflet.LayerGroup | null>(null);
   const pickedMarker = useRef<Leaflet.Marker | null>(null);
@@ -140,7 +140,7 @@ export default function RentalMap({ listings = [], center, zoom = 13, viewReques
     <div className="map-zoom-controls">
       <button type="button" aria-label="Zoom in" onClick={() => { prepareMapMove(true); map.current?.zoomIn(); }}><Plus size={18} /></button>
       <button type="button" aria-label="Zoom out" onClick={() => { prepareMapMove(true); map.current?.zoomOut(); }}><Minus size={18} /></button>
-      <button type="button" aria-label={picking ? "Show property pin" : "Return to selected location"} onClick={() => { prepareMapMove(true); map.current?.setView(pickedMarker.current?.getLatLng() || pickValue || priceMarkers.current.get(selected || "")?.marker.getLatLng() || center, selected ? Math.max(zoom, 15) : zoom, { animate: false }); }}><LocateFixed size={18} /></button>
+      <button type="button" aria-label={picking ? "Show property pin" : onReset ? "Reset map to searched place" : "Return to selected location"} onClick={() => { if (onReset && !picking) { prepareMapMove(); onReset(); return; } prepareMapMove(true); map.current?.setView(pickedMarker.current?.getLatLng() || pickValue || priceMarkers.current.get(selected || "")?.marker.getLatLng() || center, selected ? Math.max(zoom, 15) : zoom, { animate: false }); }}><LocateFixed size={18} /></button>
     </div>
     {onPick && <div className="map-pick-toolbar"><span className="map-pick-hint"><MapPin size={16} />{pickValue ? "Drag or tap to adjust." : "Drag the pin or tap the map."}</span><button type="button" className="button primary" disabled={!ready} onClick={() => { const point = pickedMarker.current?.getLatLng(); if (point) { const position: [number, number] = [Number(point.lat.toFixed(6)), Number(point.lng.toFixed(6))]; if (callbacks.current.onConfirmPick) callbacks.current.onConfirmPick(position); else callbacks.current.onPick?.(position); } }}>{onConfirmPick ? "Confirm & continue" : "Confirm pin"}</button></div>}
   </div>;

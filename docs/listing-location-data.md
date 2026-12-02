@@ -16,6 +16,8 @@ Rental map search also uses this reviewed location data, including places with n
 
 Verified on 2 December 2026: 210 automated tests, TypeScript, production build, and a Wrangler packaging check passed. Browser checks covered Bogo via Enter, barangay selection by keyboard, qualified barangay searches via the Search button, San Jose ambiguity, and the 390-pixel phone layout/map. On the deployed Pages site, searching `bogo` moved the map to Bogo City, Cebu with an honest empty-list message; searching `Marigondon Lapu-Lapu` moved to that barangay and showed its available listing. No production listing, inquiry, or payment was created or changed.
 
+Manual map movement keeps the submitted place and search-bar text. While browsing a moved map, its visible bounds determine the location filter so nearby listings outside the original barangay can appear. The “Back to [place]” button, the map's reset control, and clearing the Map area chip all restore the submitted search's center, zoom, and location filter; budget and other filters remain in place. Browser regression checks covered dragging Bogo and returning, plus a fictional Lahug example changing from one listing to three nearby listings after zooming out and back to one after reset. The return button was also checked at phone width.
+
 Download the pinned source ZIP from `https://codeload.github.com/Tenasia/ph-psgc/zip/refs/tags/2026-Q2` and four city-metadata pages from `https://psgc.billyjamesramos.com/api/v1/cities-municipalities?limit=500&page=1` through page 4. The current cached inputs are ignored under `.sites-runtime/locations-source/`. Only JSON and public data are read; downloaded scripts are not run.
 
 Run:

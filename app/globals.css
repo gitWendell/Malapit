@@ -434,3 +434,8 @@
 .search-place-status{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:0;padding:10px 12px;font-size:12px;line-height:1.5;color:var(--muted)}
 .search-place-status.is-error{color:var(--accent)}
 .search-place-status>button{font-weight:600;text-decoration:underline}
+
+.map-reset-button{pointer-events:auto;max-width:calc(100% - 28px);min-width:0;min-height:44px;cursor:pointer}
+.map-reset-button>svg{flex-shrink:0}
+.map-reset-button>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.map-reset-button:hover{background:var(--tint);border-color:var(--signal)}
