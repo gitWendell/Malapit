@@ -14,7 +14,7 @@ Public pages use a field allowlist after the same public-location redaction and 
 
 Pending, paused, rented, withdrawn, stale, unknown-confirmation and fictional listings return 404 on these public routes, including for signed-in owners. Empty former location pages also return 404. Error responses and root query/account views send `X-Robots-Tag: noindex, follow`; the homepage also emits the corresponding robots metadata for query URLs. These are indexing instructions, not access controls; existing session and authorization rules still protect private records.
 
-There is no shared HTML or inventory cache. A pause, acceptance/rented change or 14-day expiry takes effect on the next page/sitemap/photo request. Social services and search engines can retain their own older copies until they recrawl; the privacy notice explains this. Do not include private addresses in descriptions or photographs when choosing an approximate location.
+There is no shared HTML or inventory cache. A pause, acceptance/rented change or 14-day expiry takes effect on the next page/sitemap/photo request. The exact `/sitemap.xml` and `/robots.txt` GET/HEAD routes render anonymously before session handling; they use public `max-age=0, must-revalidate` headers, explicit UTF-8 types, and no cookies or HTML/RSC `Vary` headers. Other routes retain their existing authentication and private caching rules. Crawler-file errors preserve their HTTP error status and use `no-store`. Social services and search engines can retain their own older copies until they recrawl; the privacy notice explains this. Do not include private addresses in descriptions or photographs when choosing an approximate location.
 
 Sponsored placement is still limited to matching map searches under the existing promotion rules. These directory and location pages use ordinary listing order. A Malapit promotion does not buy Google rankings.
 
@@ -47,3 +47,11 @@ Completed on December 2, 2026: the URL-prefix property `https://malapit.pages.de
 ## What to measure next
 
 Start with Search Console's actual queries and clicks. Combine that with real inquiries and completed viewings before expanding to more areas. Source-attributed inquiries and sponsored impression/click tracking are future work; the promotion's current inquiry count covers all sources during its period. Do not present that count as Google or sponsored conversions.
+
+## A submission receipt is not a successful read
+
+After submitting, dismiss the receipt and check the actual Sitemaps table. Record **Success**, the sitemap type and discovered-page count; do not report a submission notification as proof that Google read the file.
+
+For `Couldn't fetch`, inspect the exact sitemap URL with Search Console's live URL test. Check Crawl allowed, Page fetch, the fetched source and the HTTP response/content type. A sitemap is XML, so do not request that the sitemap itself appear as an indexed search result. Validate its XML and robots rules separately, fix any reproducible serving issue, then resubmit and check the read result again.
+
+On December 2 the report showed `Couldn't fetch`, while Google's live inspection fetched the exact eight-URL XML with HTTP 200 and content type `application/xml`. Local XML parsing, Googlebot-style requests and gzip requests also passed. The public crawler endpoints were then separated from session handling to remove unnecessary private/session headers. This does not establish those headers as the cause of Google's earlier fetch failure; the report's actual read status must still be checked after resubmission.

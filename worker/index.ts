@@ -9,6 +9,7 @@ import { pushDeviceCookie, removePushDevice } from "../lib/notifications-server"
 import { serveTutorialVideo, TUTORIAL_VIDEO_PATH } from "../lib/tutorial-video";
 import tutorialMedia from "../public/tutorial/malapit-how-to-media.json";
 import { publicAddressRedirect } from "../lib/public-address.mjs";
+import { isPublicDiscoveryPath, publicDiscoveryResponse } from "../lib/public-discovery";
 
 const worker = {
   async scheduled(controller: ScheduledController, env: Cloudflare.Env) {
@@ -25,6 +26,9 @@ const worker = {
     if (addressRedirect) return addressRedirect;
     const url = new URL(request.url);
     if (url.pathname === TUTORIAL_VIDEO_PATH) return serveTutorialVideo(request, env.ASSETS, tutorialMedia.bytes);
+    if (isPublicDiscoveryPath(url.pathname)) {
+      return publicDiscoveryResponse(request, () => runWithIdentity(null, () => handler.fetch(request, env, ctx)));
+    }
     let auth;
     try { auth = createRequestAuth(request, env); }
     catch {

@@ -26,6 +26,10 @@ verify(directory.response.ok && directory.text.includes("<h1>Rentals in the Phil
 verify(canonicalMatches(directoryMeta.canonical, PUBLIC_SITE_URL + "/rentals") && directoryMeta.description, "Directory has a canonical and description");
 const robots = await get("/robots.txt"); verify(robots.response.ok && robots.text.includes(`Sitemap: ${PUBLIC_SITE_URL}/sitemap.xml`), "Robots links to the sitemap");
 const sitemap = await get("/sitemap.xml"); verify(sitemap.response.ok && sitemap.response.headers.get("content-type")?.includes("xml"), "Sitemap is served as XML");
+for (const [name, file] of [["robots", robots], ["sitemap", sitemap]]) {
+  verify(file.response.headers.get("cache-control") === "public, max-age=0, must-revalidate", "Public revalidation headers for " + name);
+  verify(!["set-cookie", "vary", "pragma", "expires"].some(header => file.response.headers.has(header)), "No session/HTML negotiation headers on " + name);
+}
 const urls = [...sitemap.text.matchAll(/<loc>(.*?)<\/loc>/g)].map(match => new URL(match[1].replaceAll("&amp;", "&")));
 verify(urls.length >= 5 && urls.every(url => url.origin === publicOrigin && !url.search), "Sitemap contains only canonical public URLs");
 verify(urls.every(url => !url.pathname.startsWith("/api/") && !url.pathname.includes("demo-")), "Private API records and examples are excluded");

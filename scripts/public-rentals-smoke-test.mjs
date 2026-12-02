@@ -76,6 +76,15 @@ try {
   const robots = await (await request("/robots.txt")).text();
   verify(robots.includes("Sitemap: https://malapit.pages.dev/sitemap.xml"), "Robots advertises the canonical sitemap");
   verify(!robots.includes("Disallow: /api/media") && !robots.includes("Disallow: /api/\n"), "Public photo crawling remains allowed");
+  for (const p of ["/sitemap.xml", "/robots.txt"]) {
+    for (const account of [undefined, "renter"]) {
+      response = await request(p, account ? { headers: { Cookie: `__malapit_local_auth=${account}` } } : {});
+      verify(response.ok && response.headers.get("Cache-Control") === "public, max-age=0, must-revalidate", "Crawler file has public revalidation semantics: " + p);
+      verify(!["Set-Cookie", "Vary", "Pragma", "Expires"].some(key => response.headers.has(key)), "Crawler file excludes session/HTML headers even for a signed-in browser");
+    }
+    response = await request(p, { method: "HEAD" }); verify(response.status === 200 && (await response.text()) === "", "Crawler HEAD request has no body");
+    response = await request(p, { method: "POST" }); verify(response.status === 405, "Crawler endpoint only accepts reads");
+  }
   for (const p of ["/?view=rentals", "/?view=inbox", `/?home=${id}&inquire=1`]) {
     response = await request(p); html = await response.text();
     verify(response.headers.get("X-Robots-Tag")?.includes("noindex") && html.includes('name="robots" content="noindex, follow"'), "Private/modal query URL is noindex: " + p);
