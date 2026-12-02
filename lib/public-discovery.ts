@@ -1,7 +1,7 @@
 // Crawler files describe only public inventory. They must not inherit session
 // refresh cookies or the framework's HTML/RSC content-negotiation headers.
 export function isPublicDiscoveryPath(path: string) {
-  return path === "/sitemap.xml" || path === "/robots.txt";
+  return path === "/sitemap.xml" || path === "/sitemap.txt" || path === "/robots.txt";
 }
 
 export async function publicDiscoveryResponse(request: Request, render: () => Promise<Response>) {

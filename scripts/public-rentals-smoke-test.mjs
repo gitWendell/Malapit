@@ -76,7 +76,7 @@ try {
   const robots = await (await request("/robots.txt")).text();
   verify(robots.includes("Sitemap: https://malapit.pages.dev/sitemap.xml"), "Robots advertises the canonical sitemap");
   verify(!robots.includes("Disallow: /api/media") && !robots.includes("Disallow: /api/\n"), "Public photo crawling remains allowed");
-  for (const p of ["/sitemap.xml", "/robots.txt"]) {
+  for (const p of ["/sitemap.xml", "/sitemap.txt", "/robots.txt"]) {
     for (const account of [undefined, "renter"]) {
       response = await request(p, account ? { headers: { Cookie: `__malapit_local_auth=${account}` } } : {});
       verify(response.ok && response.headers.get("Cache-Control") === "public, max-age=0, must-revalidate", "Crawler file has public revalidation semantics: " + p);
@@ -85,6 +85,9 @@ try {
     response = await request(p, { method: "HEAD" }); verify(response.status === 200 && (await response.text()) === "", "Crawler HEAD request has no body");
     response = await request(p, { method: "POST" }); verify(response.status === 405, "Crawler endpoint only accepts reads");
   }
+  const textUrls = (await (await request("/sitemap.txt")).text()).trim().split("\n");
+  const xmlUrls = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(match => match[1]);
+  verify(JSON.stringify(textUrls) === JSON.stringify(xmlUrls), "Text sitemap contains the same current public URLs as XML");
   for (const p of ["/?view=rentals", "/?view=inbox", `/?home=${id}&inquire=1`]) {
     response = await request(p); html = await response.text();
     verify(response.headers.get("X-Robots-Tag")?.includes("noindex") && html.includes('name="robots" content="noindex, follow"'), "Private/modal query URL is noindex: " + p);
@@ -93,6 +96,7 @@ try {
   await api(`/api/listings/${id}`, { action: "pause" }, "renter", "PATCH");
   await hidden(propertyPath); await hidden(propertyPath, "renter"); await hidden("/places/cebu-city");
   sitemap = await (await request("/sitemap.xml")).text(); verify(!sitemap.includes(id) && !sitemap.includes("/places/cebu-city"), "Pausing removes the listing and empty location from the sitemap immediately");
+  verify(!(await (await request("/sitemap.txt")).text()).includes(id), "Pausing also immediately removes the property from the text sitemap");
   verify((await request(photo.url)).status === 404, "Pausing makes the preview photo private again");
   await api(`/api/listings/${id}`, { action: "resubmit" }, "renter", "PATCH"); await api(`/api/listings/${id}`, { action: "approve" }, "1", "PATCH");
   sql(`UPDATE listings SET confirmed_at='${new Date(Date.now() - 15 * 86400000).toISOString()}' WHERE id='${id}'`);

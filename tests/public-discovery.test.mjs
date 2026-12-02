@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { isPublicDiscoveryPath, publicDiscoveryResponse } from "../lib/public-discovery.ts";
 
 test("only the exact public crawler file paths bypass sessions", () => {
-  for (const path of ["/sitemap.xml", "/robots.txt"]) assert(isPublicDiscoveryPath(path));
-  for (const path of ["/", "/api/data", "/api/rentals", "/rentals", "/auth/callback", "/sitemap.xml/private", "/robots.txt/", "/Sitemap.xml"]) assert(!isPublicDiscoveryPath(path));
+  for (const path of ["/sitemap.xml", "/sitemap.txt", "/robots.txt"]) assert(isPublicDiscoveryPath(path));
+  for (const path of ["/", "/api/data", "/api/rentals", "/rentals", "/auth/callback", "/sitemap.xml/private", "/sitemap.txt/private", "/robots.txt/", "/Sitemap.xml"]) assert(!isPublicDiscoveryPath(path));
 });
 test("public XML keeps its contents and drops cookies and HTML negotiation", async () => {
   const xml = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>';
