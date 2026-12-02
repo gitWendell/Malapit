@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDownUp, ArrowRight, Bath, Bell, BedDouble, Building2, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Compass, DoorOpen, Heart, House, Info, LayoutGrid, LoaderCircle, LogOut, Megaphone, Map, MapPin, Maximize, MessageCircle, Pencil, Plus, RefreshCw, Search, ShieldCheck, SlidersHorizontal, UserRound, X } from "lucide-react";
-import { AMENITIES, CITIES, DEFAULT_CITY, PROPERTY_TYPES, money, type AppData, type Listing } from "../lib/types";
+import { AMENITIES, DEFAULT_CITY, PROPERTY_TYPES, money, type AppData, type Listing } from "../lib/types";
 import { DEMO_LISTINGS } from "../lib/demo";
 import { api } from "../lib/client";
 import RentalMap, { type MapBounds } from "./rental-map";
@@ -18,7 +18,8 @@ import { isSponsored, splitSponsored } from "../lib/promotions";
 import MyRentals from "./my-rentals";
 import { Empty, Logo, Modal, SignIn } from "./ui";
 import { PILOT_LIMITS } from "../lib/pilot-limits";
-import { isMetroManilaCity } from "../lib/philippine-locations";
+import { isMetroManilaCity, type LocationIndex } from "../lib/philippine-locations";
+import { listingMatchesRentalPlace, lookupRentalPlaces, popularRentalPlaces, resolveRentalPlace, type RentalPlace } from "../lib/rental-location-search";
 import { RELEASE_LABEL } from "../lib/release";
 import { rentalPath } from "../lib/public-rentals";
 
@@ -42,6 +43,10 @@ export default function RentalApp() {
   const mapPanel = useRef<HTMLElement | null>(null);
   const [editing, setEditing] = useState<Listing | null>(null), [listingForm, setListingForm] = useState(false), [accountMenu, setAccountMenu] = useState(false);
   const [suggestions, setSuggestions] = useState(false), [mobileMap, setMobileMap] = useState(false), [busy, setBusy] = useState(false);
+  const [locationIndex, setLocationIndex] = useState<LocationIndex | null>(null), [searchedPlace, setSearchedPlace] = useState<RentalPlace | null>(null);
+  const [placeLookup, setPlaceLookup] = useState<{ value: string; places: RentalPlace[] } | null>(null), [placeLoading, setPlaceLoading] = useState(false);
+  const [placeError, setPlaceError] = useState(""), [activePlace, setActivePlace] = useState(-1), [placeRetry, setPlaceRetry] = useState(0);
+  const placeRequest = useRef(0), searchRequest = useRef(0);
   const [toast, setToast] = useState<{ message: string; error: boolean } | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const refreshRequest = useRef(0);
@@ -73,6 +78,19 @@ export default function RentalApp() {
   }, [refresh]);
   useEffect(() => { if (!toast) return; const timer = setTimeout(() => setToast(null), 5000); return () => clearTimeout(timer); }, [toast]);
   useEffect(() => { if (!accountMenu) return; const close = () => setAccountMenu(false); document.addEventListener("click", close); return () => document.removeEventListener("click", close); }, [accountMenu]);
+  useEffect(() => {
+    const request = ++placeRequest.current;
+    if (!suggestions || searchText.trim().length < 2) { setPlaceLoading(false); return; }
+    setPlaceLoading(true);
+    const timer = setTimeout(() => {
+      lookupRentalPlaces(searchText, searchedPlace?.city.label || query).then(result => {
+        if (request !== placeRequest.current) return;
+        setLocationIndex(result.index); setPlaceLookup({ value: searchText, places: result.places }); setPlaceLoading(false);
+      }).catch(() => { if (request === placeRequest.current) { setPlaceLoading(false); setPlaceError("We couldn’t load places. Try again."); } });
+    }, 180);
+    return () => { clearTimeout(timer); ++placeRequest.current; };
+  }, [searchText, suggestions, placeRetry, searchedPlace?.city.label, query]);
+  const suggestedPlaces = placeLookup?.value === searchText ? placeLookup.places.slice(0, 8) : [];
   const homes = useMemo(() => [...data.listings.filter(home => isListingVisible(home, now)), ...(showDemo ? DEMO_LISTINGS : [])], [data.listings, showDemo, now]);
   const reminders = useMemo(() => data.myListings.filter(home => needsAvailabilityReminder(home, now)).sort((a, b) => (Date.parse(a.confirmedAt) || 0) - (Date.parse(b.confirmedAt) || 0)), [data.myListings, now]);
   const managedHomes = useMemo(() => [...reminders, ...data.myListings.filter(home => !reminders.some(reminder => reminder.id === home.id))], [data.myListings, reminders]);
@@ -80,14 +98,14 @@ export default function RentalApp() {
   const matches = useMemo(() => {
     let items = homes.filter(p => {
       const term = normalize(query.trim()), haystack = normalize(`${p.title} ${p.city} ${p.neighborhood} ${p.address} ${p.description}`);
-      const areaMatch = !term || term === "philippines" || (term === "metro manila" ? isMetroManilaCity(p.city) : haystack.includes(term));
+      const areaMatch = searchedPlace && locationIndex ? listingMatchesRentalPlace(p, searchedPlace, locationIndex.cities) : !term || term === "philippines" || (term === "metro manila" ? isMetroManilaCity(p.city) : haystack.includes(term));
       return areaMatch && (nav !== "saved" || data.savedIds.includes(p.id)) && (filters.type === "All homes" || p.type === filters.type) && p.price <= filters.maxPrice && (filters.beds < 0 || (filters.beds === 0 ? p.bedrooms === 0 : p.bedrooms >= filters.beds)) && filters.amenities.every(a => p.amenities.includes(a)) && (!filters.moveIn || p.availableFrom <= filters.moveIn) && (!bounds || (p.lat >= bounds.south && p.lat <= bounds.north && p.lng >= bounds.west && p.lng <= bounds.east));
     });
     if (sort === "low") items = [...items].sort((a, b) => a.price - b.price);
     if (sort === "high") items = [...items].sort((a, b) => b.price - a.price);
     if (sort === "new") items = [...items].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     return items;
-  }, [homes, query, filters, nav, data.savedIds, sort, bounds]);
+  }, [homes, query, searchedPlace, locationIndex, filters, nav, data.savedIds, sort, bounds]);
   useEffect(() => {
     setSelectedHomeId(id => matches.some(home => home.id === id) ? id : "");
     setHovered(id => matches.some(home => home.id === id) ? id : "");
@@ -104,20 +122,40 @@ export default function RentalApp() {
   }
   function closeHome() { setDetail(null); setInitialInquiry(false); const url = new URL(window.location.href); url.searchParams.delete("home"); url.searchParams.delete("inquire"); window.history.replaceState(null, "", url); }
   function go(next: Nav) {
+    ++searchRequest.current; setSuggestions(false); setPlaceLoading(false);
     if (next !== "explore" && !data.session) {
       if (next === "rentals" || next === "promotions") { setNav(next); setMobileMap(false); const url = new URL(window.location.href); url.searchParams.set("view", next); window.history.replaceState(null, "", url); }
       setPanel("signin"); return;
     }
     setNav(next); setMobileMap(false); setAccountMenu(false); setSelectedHomeId(""); setHovered(""); closeHome();
     const url = new URL(window.location.href); if (next === "explore") url.searchParams.delete("view"); else url.searchParams.set("view", next); url.searchParams.delete("new"); if (next !== "inbox") url.searchParams.delete("inquiry"); if (next !== "rentals") url.searchParams.delete("invite"); if (next !== "promotions") for (const key of ["promotion","listing","admin"]) url.searchParams.delete(key); window.history.replaceState(null, "", url);
-    if (next === "saved") { setQuery(""); setSearchText(""); setBounds(null); setFilters(DEFAULT_FILTERS); setCenter([12.4, 122]); setZoom(6); }
+    if (next === "saved") { setSearchedPlace(null); setQuery(""); setSearchText(""); setBounds(null); setFilters(DEFAULT_FILTERS); setCenter([12.4, 122]); setZoom(6); }
   }
-  function search(value = searchText) {
-    setQuery(value); setSearchText(value); setBounds(null); setSuggestions(false); setSelectedHomeId(""); setHovered(""); setMapViewRequest(n => n + 1);
-    const city = CITIES.find(c => normalize(c.name) === normalize(value));
-    if (city) { setCenter([city.lat, city.lng]); setZoom(city.zoom); }
-    else if (!value || normalize(value) === "philippines") { setCenter([12.4, 122]); setZoom(6); }
-    else { const home = homes.find(p => normalize(`${p.title} ${p.city} ${p.neighborhood} ${p.address}`).includes(normalize(value))); if (home) { setCenter([home.lat, home.lng]); setZoom(14); } }
+  function applySearch(value: string, point: [number, number], level: number, place: RentalPlace | null = null) {
+    setSearchedPlace(place); setQuery(value); setSearchText(value); setBounds(null); setSuggestions(false); setPlaceLoading(false); setPlaceError(""); setActivePlace(-1); setSelectedHomeId(""); setHovered(""); setMapViewRequest(n => n + 1);
+    setCenter(point); setZoom(level);
+    if (place?.approximate) notify(place.kind === "barangay" ? "Showing the city overview. A map point for this barangay isn’t available yet." : "Showing the province overview. A map point for this municipality isn’t available yet.");
+  }
+  async function search(value = searchText, selected?: RentalPlace) {
+    const request = ++searchRequest.current;
+    value = value.trim(); setPlaceError("");
+    const choice = selected || (value === searchText && suggestions && activePlace >= 0 ? suggestedPlaces[activePlace] : undefined);
+    if (choice) { applySearch(choice.label, choice.center, choice.zoom, choice); return; }
+    if (!value || normalize(value) === "philippines") { applySearch("", [12.4, 122], 6); return; }
+    if (normalize(value) === "metro manila") { applySearch("Metro Manila", [14.565, 121.035], 12); return; }
+    setPlaceLoading(true); setSuggestions(true);
+    try {
+      const result = await lookupRentalPlaces(value, searchedPlace?.city.label || query);
+      if (request !== searchRequest.current) return;
+      setLocationIndex(result.index); setPlaceLookup({ value, places: result.places });
+      const place = resolveRentalPlace(result.index, result.places, value);
+      if (place) { applySearch(place.label, place.center, place.zoom, place); return; }
+      if (result.places.length) { setPlaceError("Choose the correct place below. Add its city or province to narrow the list."); return; }
+      const home = homes.find(p => normalize(`${p.title} ${p.city} ${p.neighborhood} ${p.address}`).includes(normalize(value)));
+      if (home) { applySearch(value, [home.lat, home.lng], 14); return; }
+      setPlaceError("We couldn’t find that place. Try its full name, city, or province.");
+    } catch { if (request === searchRequest.current) setPlaceError("We couldn’t load places. Try again."); }
+    finally { if (request === searchRequest.current) setPlaceLoading(false); }
   }
   async function save(home: Listing) {
     if (!data.session) { setPanel("signin"); return; }
@@ -144,7 +182,21 @@ export default function RentalApp() {
     {loadError && <div className="load-error" role="alert">We couldn't load your account or published listings.<button onClick={() => refresh().catch(e => setLoadError(e.message))}>Try again</button></div>}
     {browse ? <>
       <section className="intro"><div><p className="eyebrow"><span className="welcome-dot" />Welcome to Malapit</p><h1>{nav === "saved" ? "Your saved rentals" : "Let’s find your next home."}</h1><p className="intro-description">{nav === "saved" ? "Compare the places you have saved." : "Browse the map, compare rents, and find your kind of place."}</p></div><div className="intro-aside"><span className="country-pill"><MapPin size={16} />Philippines</span><span>Search by city or neighborhood.</span></div></section>
-      <div className="search-toolbar"><form className="search-bar" onSubmit={e => { e.preventDefault(); search(); }}><MapPin size={21} className="search-pin" /><div className="location-input"><label htmlFor="location-search">Where do you want to live?</label><input id="location-search" autoComplete="off" value={searchText} placeholder="City, neighborhood, or landmark" onChange={e => { setSearchText(e.target.value); setSuggestions(true); }} onFocus={() => setSuggestions(true)} onBlur={() => setTimeout(() => setSuggestions(false), 180)} />{suggestions && <div className="search-suggestions"><span>{searchText ? "EXPLORE A LOCATION" : "POPULAR PLACES"}</span>{CITIES.filter(c => !searchText || c.name.toLowerCase().includes(searchText.toLowerCase())).slice(0, 6).map(c => <button type="button" key={c.name} onMouseDown={e => e.preventDefault()} onClick={() => search(c.name)}><MapPin size={16} /><span>{c.name}<small>Philippines</small></span><ArrowRight size={14} /></button>)}<button type="button" onMouseDown={e => e.preventDefault()} onClick={() => search("")}><Map size={16} /><span>Anywhere in the Philippines</span><ArrowRight size={14} /></button></div>}</div>
+      <div className="search-toolbar"><form className="search-bar" onSubmit={e => { e.preventDefault(); void search(); }}><MapPin size={21} className="search-pin" /><div className="location-input" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setSuggestions(false); }}><label htmlFor="location-search">Where do you want to live?</label>
+        <input id="location-search" maxLength={160} autoComplete="off" role="combobox" aria-autocomplete="list" aria-expanded={suggestions} aria-controls="location-search-options" aria-activedescendant={suggestions && activePlace >= 0 && suggestedPlaces[activePlace] ? `location-option-${activePlace}` : undefined} value={searchText} placeholder="City, municipality, or barangay" onChange={e => { ++searchRequest.current; ++placeRequest.current; setSearchText(e.target.value); setSuggestions(true); setPlaceError(""); setPlaceLookup(null); setActivePlace(-1); }} onFocus={() => setSuggestions(true)} onKeyDown={event => {
+          if (event.key === "Escape") { ++searchRequest.current; setSuggestions(false); setActivePlace(-1); }
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") { event.preventDefault(); setSuggestions(true); setActivePlace(current => event.key === "ArrowDown" ? Math.min(current + 1, suggestedPlaces.length - 1) : Math.max(current - 1, 0)); }
+        }} />
+        {suggestions && <div className="search-suggestions" id="location-search-options" role="listbox" aria-label="Matching Philippine places" aria-busy={placeLoading}>
+          <span>{searchText.trim() ? "EXPLORE A LOCATION" : "POPULAR PLACES"}</span>
+          {placeError && <p className="search-place-status is-error" role="status">{placeError}{placeError === "We couldn’t load places. Try again." && <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => { setPlaceError(""); setPlaceRetry(n => n + 1); }}>Try again</button>}</p>}
+          {placeLoading && <p className="search-place-status" role="status"><LoaderCircle size={14} className="spin" />Finding cities and barangays…</p>}
+          {!searchText.trim() ? popularRentalPlaces("").map(city => <button type="button" role="option" aria-selected={false} key={city.name} onMouseDown={e => e.preventDefault()} onClick={() => void search(city.name)}><MapPin size={16} /><span>{city.name}<small>Philippines</small></span><ArrowRight size={14} /></button>) : suggestedPlaces.map((place, index) => <button type="button" role="option" id={`location-option-${index}`} aria-selected={index === activePlace} key={place.id} onMouseDown={e => e.preventDefault()} onClick={() => void search(place.label, place)}><MapPin size={16} /><span>{place.name}<small>{place.kind === "barangay" ? `Barangay · ${place.city.label}` : `City / municipality · ${place.city.provinceName}`}</small></span><ArrowRight size={14} /></button>)}
+          {searchText.trim().length === 1 && <p className="search-place-status">Type at least 2 letters to find a place.</p>}
+          {searchText.trim().length >= 2 && !placeLoading && !placeError && placeLookup?.value === searchText && !suggestedPlaces.length && <p className="search-place-status" role="status">No places found. Try adding a city or province.</p>}
+          {suggestedPlaces.length === 8 && <p className="search-place-status">Add a city or province for more specific results.</p>}
+          <button type="button" role="option" aria-selected={false} onMouseDown={e => e.preventDefault()} onClick={() => void search("")}><Map size={16} /><span>Anywhere in the Philippines</span><ArrowRight size={14} /></button>
+        </div>}</div>
         <div className="budget-input"><label htmlFor="budget">Monthly budget</label><select id="budget" value={filters.maxPrice} onChange={e => setFilters(f => ({ ...f, maxPrice: Number(e.target.value) }))}><option value={1000000}>Any budget</option><option value={8000}>Up to ₱8,000</option><option value={15000}>Up to ₱15,000</option><option value={25000}>Up to ₱25,000</option><option value={40000}>Up to ₱40,000</option></select></div><button className="search-submit" type="submit" aria-label="Search rentals"><Search size={19} /><span>Search</span></button></form><button className={`filter-button ${filterCount ? "has-filters" : ""}`} onClick={() => setPanel("filters")}><SlidersHorizontal size={18} />Filters{filterCount > 0 && <span>{filterCount}</span>}</button></div>
       <div className="category-toolbar"><div className="category-tabs" role="group" aria-label="Property type">{PROPERTY_TYPES.map((type, i) => { const Icon = typeIcons[i]; return <button key={type} className={filters.type === type ? "selected" : ""} aria-pressed={filters.type === type} onClick={() => setFilters(f => ({ ...f, type }))}><Icon size={17} />{type === "All homes" ? type : type === "House" ? "Houses" : type === "Bedspace" ? "Bedspaces" : `${type}s`}</button>; })}</div><button className="how-it-works" onClick={() => setPanel("about")}><CircleHelp size={15} />How it works<ArrowRight size={14} /></button></div>
       <main className={`explore-layout ${mobileMap ? "mobile-map-active" : ""}`}><section className="results-pane"><div className="results-heading"><div><h2>{nav === "saved" ? "Saved rentals" : bounds ? "Rentals in this area" : query || "Rentals in the Philippines"}</h2><p><strong>{matches.length} {matches.length === 1 ? "rental" : "rentals"}</strong> {bounds ? "in this map area" : query ? "in this location" : "across the Philippines"}</p></div><label className="sort-select"><ArrowDownUp size={14} /><select aria-label="Sort properties" value={sort} onChange={e => setSort(e.target.value)}><option value="recommended">Recommended</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option><option value="new">Newest first</option></select></label></div>
@@ -153,7 +205,7 @@ export default function RentalApp() {
         <div className="results-scroll">{!loaded && !loadError ? <div className="loading-inline" role="status"><LoaderCircle className="spin" />Loading rentals…</div> : matches.length ? <>{placement.sponsored.length>0&&<section className="sponsored-results" aria-label="Sponsored matching rentals"><h3 className="sponsored-results-heading"><Megaphone size={17}/>Sponsored matches</h3><p className="sponsored-results-description">Paid placements that match your search. Sponsorship does not verify a property.</p><div className="property-grid">{placement.sponsored.map(propertyCard)}</div></section>}{placement.organic.length>0&&<>{placement.sponsored.length>0&&<h3 className="organic-results-title">More matching rentals</h3>}<div className="property-grid">{placement.organic.map(propertyCard)}</div></>}</> : <Empty title={nav === "saved" ? "No saved rentals yet" : !showDemo && !filterCount && !bounds ? `No rentals listed${query ? ` in ${query}` : ""} yet` : "No matching rentals"} description={nav === "saved" ? "Tap the heart on a listing to save it here." : !showDemo && !filterCount && !bounds ? "Be among the first to list a place here, or explore rentals in another area." : "Try another area, increase your budget, or remove a filter."} action={<div className="empty-rental-actions"><button className="button primary" onClick={() => { if (nav === "saved") go("explore"); else { setFilters(DEFAULT_FILTERS); setBounds(null); search(""); } }}>{nav === "saved" ? "Browse rentals" : "Browse all rentals"}</button>{nav !== "saved" && !showDemo && <button className="button secondary" onClick={createListing}>List a place</button>}</div>} />}
           <footer className="results-footer"><span>Malapit / Philippines</span><nav aria-label="Website information"><a href="/rentals">Browse by location</a><a href="/guide">How to use</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><button onClick={() => setPanel("about")}>About Malapit<ArrowRight size={12} /></button></nav></footer>
         </div>
-      </section><section ref={mapPanel} className="map-pane" aria-label="Map search"><RentalMap listings={matches} center={center} zoom={zoom} viewRequest={mapViewRequest} selected={selectedHomeId} focusRequest={mapFocusRequest} hovered={hovered} onSelect={focusHome} onBounds={b => { setBounds(b); setQuery(""); setSearchText(""); }} />
+      </section><section ref={mapPanel} className="map-pane" aria-label="Map search"><RentalMap listings={matches} center={center} zoom={zoom} viewRequest={mapViewRequest} selected={selectedHomeId} focusRequest={mapFocusRequest} hovered={hovered} onSelect={focusHome} onBounds={b => { ++searchRequest.current; setSearchedPlace(null); setBounds(b); setQuery(""); setSearchText(""); setSuggestions(false); }} />
         {showDemo && <div className="map-demo-label"><Info size={13} />Includes fictional example homes</div>}
         <div className="map-search-status"><MapPin size={15} />Listings update as you move</div>
         {selectedHome ? <aside className="map-selected-home" aria-label="Selected property" aria-live="polite">

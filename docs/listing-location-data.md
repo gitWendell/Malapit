@@ -12,6 +12,10 @@ PSA data is credited in the picker and licensed under [CC BY 4.0](https://creati
 
 ## Refreshing
 
+Rental map search also uses this reviewed location data, including places with no listings. City and municipality names come from `index.json`; barangay search loads small static files by name prefix, only as needed. `npm run locations:build-search` regenerates these files from the bundled lists after a data refresh. The manifest and content-versioned files under `public/locations/search/` must be published together. Search accepts city aliases, barangay names, and city/province qualifiers. Repeated names require a choice rather than silently selecting a different place. Selecting a barangay filters both its barangay and its city, including older city labels. Missing area points display an explicit city/province-overview message. These are area hints, not property pins or boundary polygons. No paid geocoder or new database is used.
+
+Verified on 2 December 2026: 210 automated tests, TypeScript, production build, and a Wrangler packaging check passed. Browser checks covered Bogo via Enter, barangay selection by keyboard, qualified barangay searches via the Search button, San Jose ambiguity, and the 390-pixel phone layout/map. On the deployed Pages site, searching `bogo` moved the map to Bogo City, Cebu with an honest empty-list message; searching `Marigondon Lapu-Lapu` moved to that barangay and showed its available listing. No production listing, inquiry, or payment was created or changed.
+
 Download the pinned source ZIP from `https://codeload.github.com/Tenasia/ph-psgc/zip/refs/tags/2026-Q2` and four city-metadata pages from `https://psgc.billyjamesramos.com/api/v1/cities-municipalities?limit=500&page=1` through page 4. The current cached inputs are ignored under `.sites-runtime/locations-source/`. Only JSON and public data are read; downloaded scripts are not run.
 
 Run:

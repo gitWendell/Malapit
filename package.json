@@ -19,7 +19,8 @@
     "deploy": "node scripts/cloudflare-deploy.mjs deploy",
     "deploy:check": "node scripts/cloudflare-deploy.mjs check",
     "deploy:pages": "node scripts/cloudflare-pages-deploy.mjs",
-    "seo:check": "node --experimental-strip-types scripts/seo-check.mjs"
+    "seo:check": "node --experimental-strip-types scripts/seo-check.mjs",
+    "locations:build-search": "node --experimental-strip-types scripts/build-location-search.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",
