@@ -42,7 +42,7 @@ For a performance report, use Chrome's built-in Lighthouse panel on a public pro
 4. Submit `https://malapit.pages.dev/sitemap.xml` in Sitemaps.
 5. Inspect a current property URL and check the rendered page. Review indexed pages, search queries and clicks after Google processes the site.
 
-No Search Console property has been created or verified by this release, and the sitemap has not been submitted through a Google account. Publishing a sitemap helps discovery but does not guarantee indexing or a ranking.
+As of December 2, 2026, the URL-prefix property `https://malapit.pages.dev/` has been added in the operator’s existing Google account. Its Google-supplied file, `public/googledb4e852cf58b9a5a.html`, is deployed and was checked for an exact HTTP 200 response at the public site. Final owner verification is waiting for the operator’s approval, and the sitemap has not yet been submitted through Search Console. Keep the verification file in future deployments. Publishing a sitemap helps discovery but does not guarantee indexing or a ranking.
 
 ## What to measure next
 
