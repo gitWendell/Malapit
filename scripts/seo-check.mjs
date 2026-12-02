@@ -33,6 +33,12 @@ for (const [name, file] of [["robots", robots], ["sitemap", sitemap]]) {
 const urls = [...sitemap.text.matchAll(/<loc>(.*?)<\/loc>/g)].map(match => new URL(match[1].replaceAll("&amp;", "&")));
 verify(urls.length >= 5 && urls.every(url => url.origin === publicOrigin && !url.search), "Sitemap contains only canonical public URLs");
 verify(urls.every(url => !url.pathname.startsWith("/api/") && !url.pathname.includes("demo-")), "Private API records and examples are excluded");
+const textSitemap = await get("/sitemap.txt");
+verify(textSitemap.response.ok && textSitemap.response.headers.get("content-type")?.startsWith("text/plain"), "Text sitemap fallback is readable");
+const textUrls = textSitemap.text.trim().split("\n").map(line => new URL(line));
+verify(textUrls.length >= 5 && textUrls.every(url => url.origin === publicOrigin && !url.search && !url.pathname.startsWith("/api/") && !url.pathname.includes("demo-")), "Text fallback contains only canonical public URLs");
+verify(new Set(textUrls.map(url => url.href)).size === textUrls.length, "Text fallback has no duplicate URLs");
+verify(textSitemap.response.headers.get("cache-control") === "public, max-age=0, must-revalidate" && !textSitemap.response.headers.has("set-cookie"), "Text fallback revalidates publicly without cookies");
 const properties = urls.filter(url => /^\/rentals\/[^/]+\/[^/]+$/.test(url.pathname)).slice(0, 5);
 for (const url of properties) {
   const { response, text } = await get(url.pathname), meta = metadata(text);
