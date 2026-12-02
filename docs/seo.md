@@ -34,7 +34,7 @@ The smoke test starts a new loopback-only Worker on port 5196 with its own D1 an
 
 For a performance report, use Chrome's built-in Lighthouse panel on a public property page. Lighthouse is a technical diagnostic; its score does not measure rankings or renter demand. No paid keyword API, rank tracker, analytics service or new hosting plan is installed.
 
-## Google Search Console: account setup remains separate
+## Google Search Console ownership and sitemap
 
 1. Sign in at https://search.google.com/search-console with the account that should own Malapit's search reports.
 2. Add the **URL prefix** `https://malapit.pages.dev/`. A Domain property needs control of the parent domain's DNS, which we do not have for `pages.dev`.
@@ -42,7 +42,7 @@ For a performance report, use Chrome's built-in Lighthouse panel on a public pro
 4. Submit `https://malapit.pages.dev/sitemap.xml` in Sitemaps.
 5. Inspect a current property URL and check the rendered page. Review indexed pages, search queries and clicks after Google processes the site.
 
-As of December 2, 2026, the URL-prefix property `https://malapit.pages.dev/` has been added in the operator’s existing Google account. Its Google-supplied file, `public/googledb4e852cf58b9a5a.html`, is deployed and was checked for an exact HTTP 200 response at the public site. Final owner verification is waiting for the operator’s approval, and the sitemap has not yet been submitted through Search Console. Keep the verification file in future deployments. Publishing a sitemap helps discovery but does not guarantee indexing or a ranking.
+Completed on December 2, 2026: the URL-prefix property `https://malapit.pages.dev/` is verified in the operator’s existing Google account, `casulwendell12@gmail.com`. Search Console Settings shows “You are a verified owner.” The Google-supplied file, `public/googledb4e852cf58b9a5a.html`, is deployed and was checked for an exact HTTP 200 response at the public site. The sitemap `https://malapit.pages.dev/sitemap.xml` was submitted, and Google displayed “Sitemap submitted successfully.” Search reports are still processing; submission is not proof that every page is indexed. Keep the verification file in future deployments. Publishing a sitemap helps discovery but does not guarantee indexing or a ranking.
 
 ## What to measure next
 
