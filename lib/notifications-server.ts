@@ -10,7 +10,9 @@ const userArgs=(user:AuthIdentity)=>[user.userId,user.email.trim().toLowerCase()
 type Row={id:string;kind:NotificationKind;target_id:string;created_at:string;read_at:string|null;actionable:number};
 function item(row:Row):NotificationItem {
   let title:string=notificationCopy[row.kind][0],body:string=notificationCopy[row.kind][1],href=row.kind==="revoked"?"/?view=rentals":notificationHref(row.kind,row.target_id);
-  if(!row.actionable){
+  if(!row.actionable&&(row.kind==="listing_due"||row.kind==="listing_urgent")){
+    title="Listing availability reminder";body="Open your listings to check whether this place is showing in search.";
+  }else if(!row.actionable){
     title=row.kind==="invitation"?"Rental invitation updated":row.kind==="payment_reported"?"Payment report updated":"Rent bill updated";
     body="Open the record to check its current status and next steps.";
     if(row.kind==="invitation")href="/?view=rentals";

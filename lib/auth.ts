@@ -1,5 +1,6 @@
 import { createServerClient, parseCookieHeader, serializeCookieHeader } from "@supabase/ssr";
 import { signInConfigured, supabaseOrigin, type SupabaseConfig } from "./supabase-config.ts";
+import { signInAvailable } from "./supabase-health.ts";
 import { localTestAccount } from "./local-test-accounts.ts";
 import { safeReturnPath } from "./auth-return.ts";
 export { safeReturnPath } from "./auth-return.ts";
@@ -9,6 +10,7 @@ export type AuthConfig = SupabaseConfig;
 const loopbackHosts = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 export class AuthConfigurationError extends Error {}
+export class AuthUnavailableError extends Error {}
 
 export function isLocalAuth(request: Request, config: AuthConfig): boolean {
   const url = new URL(request.url);
@@ -74,6 +76,8 @@ export function createRequestAuth(request: Request, config: AuthConfig, fetcher:
     },
     async signIn(returnTo: string): Promise<string> {
       if (!client) throw new AuthConfigurationError("Sign-in is being prepared.");
+      // Check first: the browser cannot recover from a redirect to a dead host.
+      if (!await signInAvailable(config, fetcher)) throw new AuthUnavailableError("Sign-in is temporarily unavailable.");
       const callback = new URL("/auth/callback", request.url);
       callback.searchParams.set("return_to", safeReturnPath(returnTo));
       const { data, error } = await client.auth.signInWithOAuth({ provider: "google", options: { redirectTo: callback.href, skipBrowserRedirect: true } });

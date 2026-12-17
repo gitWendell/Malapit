@@ -160,7 +160,7 @@ Checked November 12, 2026:
 
 - Workers Free: 100,000 requests/day, 10 ms CPU/request. A successful local build does not prove deployed requests fit that CPU budget.
 - D1 Free: 5 million rows read/day, 100,000 rows written/day, and 5 GB total storage. Requests fail when free quotas are exhausted.
-- Supabase Free: 50,000 monthly active users, 500 MB database, 1 GB file storage, 5 GB egress, and 5 GB cached egress. Free projects may pause after one week of inactivity. Free quota restrictions can interrupt the pilot.
+- Supabase Free: 50,000 monthly active users, 500 MB database, 1 GB file storage, 5 GB egress, and 5 GB cached egress. Free projects may pause after one week of inactivity. A paused project stops sign-in and photos: restore it from the Supabase dashboard. `GET /auth/health` returns 503 when Supabase sign-in does not respond, and the **Check sign-in** GitHub workflow tests it every 30 minutes. GitHub emails failures according to the notification settings of the account that last edited its schedule. GitHub disables scheduled workflows in public repositories after 60 days without repository activity. The Worker also checks photo storage hourly; this may not prevent a pause. Free quota restrictions can interrupt the pilot.
 
 Scheduler references: [Cron triggers](https://developers.cloudflare.com/workers/configuration/cron-triggers/), [D1 limits](https://developers.cloudflare.com/d1/platform/limits/), [D1 transactions](https://developers.cloudflare.com/d1/worker-api/d1-database/), and [local assets/Cron issue](https://github.com/cloudflare/workers-sdk/issues/9882).
 

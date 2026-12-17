@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import {createECDH,createDecipheriv,hkdfSync,createPublicKey,verify} from 'node:crypto';
-import {createRentReminders,dispatchNotifications,notificationMaintenance} from '../lib/notification-jobs.ts';
+import {createListingReminders,createRentReminders,dispatchNotifications,notificationMaintenance} from '../lib/notification-jobs.ts';
 import {encryptPush,vapidAuthorization,sendWebPush} from '../lib/web-push.ts';
 import {allowedPushEndpoint,notificationHref,pushSubscriptionInput,readNotificationsInput} from '../lib/notifications.ts';
 import {philippinesDay} from '../lib/rentals.ts';
@@ -36,3 +36,24 @@ test('pending reports suppress even an already queued reminder',async()=>{const 
 test('temporary notification retention preserves original bills and payment history',async()=>{const db=database(),f=fixture(db);subscription(db,'renter',crypto.randomUUID(),'2026-01-01T00:00:00.000Z');notice(db,'renter','2026-01-01T01:00:00.000Z');await notificationMaintenance(d1(db),now);assert(db.prepare('SELECT id FROM rental_bills WHERE id=?').get(f.bill));assert.equal(db.prepare("SELECT count(*) AS n FROM app_notifications WHERE created_at<'2026-09-01'").get().n,0);assert.equal(db.prepare('SELECT count(*) AS n FROM push_subscriptions').get().n,0);db.close();});
 test('aes128gcm payload is independently decrypted with Node crypto and hides plaintext',async()=>{const receiver=createECDH('prime256v1');receiver.generateKeys();const auth=crypto.getRandomValues(new Uint8Array(16)),payload=JSON.stringify({id:'test:private-id'}),wire=Buffer.from(await encryptPush(receiver.getPublicKey().toString('base64url'),Buffer.from(auth).toString('base64url'),payload));assert(!wire.includes(Buffer.from(payload)));assert.equal(wire.readUInt32BE(16),4096);const sender=wire.subarray(21,21+wire[20]),salt=wire.subarray(0,16),encrypted=wire.subarray(21+wire[20]);const secret=receiver.computeSecret(sender);const ikm=Buffer.from(hkdfSync('sha256',secret,auth,Buffer.concat([Buffer.from('WebPush: info\0'),receiver.getPublicKey(),sender]),32));const key=Buffer.from(hkdfSync('sha256',ikm,salt,Buffer.from('Content-Encoding: aes128gcm\0'),16)),nonce=Buffer.from(hkdfSync('sha256',ikm,salt,Buffer.from('Content-Encoding: nonce\0'),12));const decipher=createDecipheriv('aes-128-gcm',key,nonce);decipher.setAuthTag(encrypted.subarray(-16));const plain=Buffer.concat([decipher.update(encrypted.subarray(0,-16)),decipher.final()]);assert.equal(plain.at(-1),2);assert.equal(plain.subarray(0,-1).toString(),payload);});
 test('VAPID JWT has a verified ES256 signature, correct audience and bounded lifetime',async()=>{const pair=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']),jwk=await crypto.subtle.exportKey('jwk',pair.privateKey),publicKey=Buffer.from(await crypto.subtle.exportKey('raw',pair.publicKey)).toString('base64url');const header=await vapidAuthorization('https://fcm.googleapis.com/fcm/send/test',{publicKey,privateKey:jwk.d,subject:'mailto:test@example.test'},now),token=header.match(/vapid t=([^,]+)/)[1],parts=token.split('.'),claims=JSON.parse(Buffer.from(parts[1],'base64url'));assert.equal(claims.aud,'https://fcm.googleapis.com');assert.equal(claims.exp,now.getTime()/1000+43200);assert(verify('sha256',Buffer.from(parts[0]+'.'+parts[1]),{key:createPublicKey({key:{...jwk,d:undefined},format:'jwk'}),dsaEncoding:'ieee-p1363'},Buffer.from(parts[2],'base64url')));let calls=0;await assert.rejects(sendWebPush({endpoint:'https://internal.example/test',p256dh:'',auth:''},'{}',{publicKey,privateKey:jwk.d,subject:'mailto:test@example.test'},async()=>{calls++;return new Response();}));assert.equal(calls,0);});
+
+const DAY=86400000,daysAgo=n=>new Date(Date.now()-n*DAY).toISOString();
+function listing(db,age,{status='published',demo=false}={}){const id=crypto.randomUUID(),photo=crypto.randomUUID();db.prepare("INSERT INTO media(id,owner_id,content_type,created_at,byte_size,state) VALUES(?,'owner','image/jpeg',?,1000,'ready')").run(photo,daysAgo(age));db.prepare("INSERT INTO listings(id,owner_id,owner_name,title,city,status,data,created_at,confirmed_at) VALUES(?,'owner','Owner','Fictional home','Cebu City',?,?,?,?)").run(id,status,JSON.stringify({photos:['/api/media/'+photo],...(demo?{isDemo:true}:{})}),daysAgo(age),daysAgo(age));return id;}
+test('owners get one listing reminder after 7 days, one after 12, and a new pair after confirming',async()=>{
+  const db=database(),id=listing(db,6),run=days=>createListingReminders(d1(db),new Date(Date.now()+days*DAY));
+  assert.equal(await run(0),0);assert.equal(await run(1.1),1);assert.equal(await run(2),0);assert.equal(await run(6.1),1);assert.equal(await run(7),0);assert.equal(await run(9),0);
+  assert.deepEqual(db.prepare('SELECT user_id,kind,target_id FROM app_notifications ORDER BY created_at').all().map(row=>({...row})),[{user_id:'owner',kind:'listing_due',target_id:id},{user_id:'owner',kind:'listing_urgent',target_id:id}]);
+  for(const row of db.prepare('SELECT id FROM app_notifications').all())assert(readNotificationsInput.safeParse({id:row.id}).success);
+  db.prepare('UPDATE listings SET confirmed_at=? WHERE id=?').run(daysAgo(0),id);assert.equal(await run(7.1),1);
+  assert.equal(notificationHref('listing_due',id),'/?view=listings');db.close();
+});
+test('fresh, hidden, unpublished and demo listings get no reminder',async()=>{
+  const db=database();listing(db,1);listing(db,15);for(const status of ['pending','paused','rented','withdrawn'])listing(db,8,{status});listing(db,8,{demo:true});
+  assert.equal(await createListingReminders(d1(db)),0);db.close();
+});
+test('a queued listing reminder is sent only while it still applies',async()=>{
+  for(const [change,expected] of [[null,1],["UPDATE listings SET status='rented'",0],["UPDATE listings SET confirmed_at='"+daysAgo(0)+"'",0]]){
+    const db=database();subscription(db,'owner');listing(db,8);await createListingReminders(d1(db));if(change)db.exec(change);
+    let sent=0;await dispatchNotifications(d1(db),config,new Date(),async()=>{sent++;return 201;});assert.equal(sent,expected);db.close();
+  }
+});

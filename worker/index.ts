@@ -1,10 +1,11 @@
 import handler from "vinext/server/fetch-handler";
 import { runWithConnectorBinding } from "../lib/connector-context";
 import type { ConnectorBinding } from "../lib/connector-contract.mjs";
-import { createRequestAuth, safeReturnPath } from "../lib/auth";
+import { AuthUnavailableError, createRequestAuth, isLocalAuth, safeReturnPath } from "../lib/auth";
+import { photoStorageAvailable, signInAvailable } from "../lib/supabase-health";
 import { runWithIdentity } from "../lib/auth-context";
 import { runScheduledRentBills } from "../lib/rental-billing-jobs";
-import { createRentReminders, dispatchNotifications, notificationMaintenance, pushConfiguration } from "../lib/notification-jobs";
+import { createListingReminders, createRentReminders, dispatchNotifications, notificationMaintenance, pushConfiguration } from "../lib/notification-jobs";
 import { pushDeviceCookie, removePushDevice } from "../lib/notifications-server";
 import { serveTutorialVideo, TUTORIAL_VIDEO_PATH } from "../lib/tutorial-video";
 import tutorialMedia from "../public/tutorial/malapit-how-to-media.json";
@@ -19,7 +20,11 @@ const worker = {
     const now=new Date(controller.scheduledTime);
     await notificationMaintenance(env.DB,now);
     await createRentReminders(env.DB,now);
+    // A full billing pass uses most of the free D1 query allowance. Listing
+    // reminders are not time-critical and can wait for the next pass.
+    if(result.checked<8)await createListingReminders(env.DB,now);
     await dispatchNotifications(env.DB,pushConfiguration(env),now);
+    if(now.getUTCMinutes()<5&&!await photoStorageAvailable(env))console.error("Supabase photo storage did not respond. Check whether the project is paused.");
   },
   async fetch(request: Request, env: Cloudflare.Env, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
     const addressRedirect = publicAddressRedirect(request);
@@ -28,6 +33,11 @@ const worker = {
     if (url.pathname === TUTORIAL_VIDEO_PATH) return serveTutorialVideo(request, env.ASSETS, tutorialMedia.bytes);
     if (isPublicDiscoveryPath(url.pathname)) {
       return publicDiscoveryResponse(request, () => runWithIdentity(null, () => handler.fetch(request, env, ctx)));
+    }
+    if (url.pathname === "/auth/health") {
+      if (request.method !== "GET") return new Response(null, { status: 405, headers: { Allow: "GET" } });
+      const signIn = isLocalAuth(request, env) || await signInAvailable(env);
+      return Response.json({ signIn }, { status: signIn ? 200 : 503, headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
     }
     let auth;
     try { auth = createRequestAuth(request, env); }
@@ -53,7 +63,7 @@ const worker = {
       }
       else if (!auth.local) {
         try { location = await auth.signIn(location); }
-        catch { return auth.response(new Response(null, { status: 302, headers: { Location: "/?auth=failed" } })); }
+        catch (error) { return auth.response(new Response(null, { status: 302, headers: { Location: error instanceof AuthUnavailableError ? "/?auth=unavailable" : "/?auth=failed" } })); }
       }
       const redirectHeaders=new Headers({Location:location,"Cache-Control":"private, no-store"});
       if(signOut)redirectHeaders.append("Set-Cookie",pushDeviceCookie(null,request));

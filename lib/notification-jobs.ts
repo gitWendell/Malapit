@@ -1,4 +1,5 @@
 import { philippinesDay } from "./rentals.ts";
+import { AVAILABILITY_WINDOW_MS, DAY_MS, REMINDER_AFTER_DAYS, URGENT_AFTER_DAYS } from "./availability.ts";
 import type { NotificationKind } from "./notifications.ts";
 import { sendWebPush, type VapidConfig } from "./web-push.ts";
 
@@ -7,7 +8,9 @@ import { sendWebPush, type VapidConfig } from "./web-push.ts";
 export const pushRecipientSql = `(n.user_id=s.user_id OR (n.user_id IS NULL AND n.recipient_email=s.email
   AND EXISTS(SELECT 1 FROM rental_connections c WHERE c.id=n.target_id AND c.invite_email=s.email AND c.status='pending' AND c.expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now'))
   AND NOT EXISTS(SELECT 1 FROM inquiry_rental_offers o WHERE o.connection_id=n.target_id AND o.target_renter_id<>s.user_id)))`;
-export const actionableNotificationSql = `(n.kind NOT IN ('bill','due_soon','due','overdue','invitation','payment_reported') OR
+export const actionableNotificationSql = `(n.kind NOT IN ('bill','due_soon','due','overdue','invitation','payment_reported','listing_due','listing_urgent') OR
+  (n.kind IN ('listing_due','listing_urgent') AND EXISTS(SELECT 1 FROM listings l WHERE l.id=n.target_id AND l.owner_id=n.user_id AND l.status='published'
+    AND n.id=n.kind||':'||l.id||':'||strftime('%s',l.confirmed_at) AND l.confirmed_at>strftime('%Y-%m-%dT%H:%M:%fZ','now','-14 days'))) OR
   (n.kind IN ('bill','due_soon','due','overdue') AND EXISTS(SELECT 1 FROM rental_bills b JOIN rental_connections c ON c.id=b.connection_id
     WHERE b.id=n.target_id AND b.status='issued' AND c.status='accepted'
     AND b.amount_cents>coalesce((SELECT sum(p.amount_cents) FROM rental_payments p WHERE p.bill_id=b.id AND p.status='confirmed'),0)
@@ -34,6 +37,20 @@ export async function createRentReminders(db: D1Database, now = new Date()) {
     AND NOT EXISTS(SELECT 1 FROM app_notifications n WHERE n.id='reminder:'||b.id||':'||?)
     ORDER BY b.due_date,b.id LIMIT max(0,min(30,10000-(SELECT count(*) FROM app_notifications)))`)
     .bind(day,day,day,timestamp,day,day,day,day,day,day).run();
+  return result.meta.changes;
+}
+
+// One reminder after 7 days and one after 12 for each confirmation. The ID holds
+// the confirmation time, so confirming again starts a new pair of reminders.
+export async function createListingReminders(db: D1Database, now = new Date()) {
+  const ago=(ms:number)=>new Date(now.getTime()-ms).toISOString();
+  const result=await db.prepare(`INSERT OR IGNORE INTO app_notifications(id,user_id,kind,target_id,created_at)
+    SELECT r.kind||':'||r.id||':'||r.confirmed,r.owner_id,r.kind,r.id,? FROM (
+      SELECT l.id,l.owner_id,l.confirmed_at,strftime('%s',l.confirmed_at) AS confirmed,CASE WHEN l.confirmed_at<=? THEN 'listing_urgent' ELSE 'listing_due' END AS kind
+      FROM listings l WHERE l.status='published' AND l.confirmed_at<=? AND l.confirmed_at>? AND coalesce(json_extract(l.data,'$.isDemo'),0)=0) r
+    WHERE NOT EXISTS(SELECT 1 FROM app_notifications n WHERE n.id=r.kind||':'||r.id||':'||r.confirmed)
+    ORDER BY r.confirmed_at,r.id LIMIT max(0,min(30,10000-(SELECT count(*) FROM app_notifications)))`)
+    .bind(now.toISOString(),ago(URGENT_AFTER_DAYS*DAY_MS),ago(REMINDER_AFTER_DAYS*DAY_MS),ago(AVAILABILITY_WINDOW_MS)).run();
   return result.meta.changes;
 }
 

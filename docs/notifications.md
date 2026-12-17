@@ -6,6 +6,8 @@ New real inquiries and owner/renter messages notify the other party. Demo inquir
 
 Rent reminders run on the existing five-minute Worker schedule, using Philippine dates. Each unpaid bill can receive a reminder three days before its due date, on its due date, and one and seven days late. Pending reports, settled/cancelled bills and closed rental connections suppress reminders, including queued reminders that have not been sent. No daily repeated overdue reminders are sent. Newly created bills receive their own bill alert rather than a second reminder on the same day. There is no historical-message backfill when this feature is deployed.
 
+Listing owners receive a reminder seven days after their last availability confirmation and another after twelve days. Confirming, pausing, renting, withdrawing or editing the listing suppresses queued reminders. Listings already hidden after 14 days do not get a late reminder. A billing pass that checks eight schedules defers listing reminders to the next pass. These are in-app and opt-in browser alerts; no email is sent.
+
 ## Phone and browser alerts
 
 Choose **Turn on notifications** in the bell, then approve the browser permission. No permission prompt appears on page load. HTTPS and a browser with the Push API are required; use Chrome on Android for the first physical-device check. iPhone/iPad users need a supported home-screen web app. Each browser/device opts in independently. The optional **Send test alert** action targets only the current device and is limited to five per account per day, at least a minute apart. The result says queued, not delivered.

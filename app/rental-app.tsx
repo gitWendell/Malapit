@@ -68,7 +68,7 @@ export default function RentalApp() {
   useEffect(() => {
     refresh().then(result => {
       const params = new URLSearchParams(window.location.search), id = params.get("home"), requestedNav = params.get("view");
-      if (params.get("auth") === "failed") { notify("We couldn't finish signing you in. Please try again.", true); params.delete("auth"); window.history.replaceState(null, "", window.location.pathname + (params.size ? `?${params}` : "")); }
+      if (["failed", "unavailable"].includes(params.get("auth") || "")) { notify(params.get("auth") === "unavailable" ? "Sign-in is temporarily unavailable. You can still browse homes. Please try again later." : "We couldn't finish signing you in. Please try again.", true); params.delete("auth"); window.history.replaceState(null, "", window.location.pathname + (params.size ? `?${params}` : "")); }
       if (id) { const home = [...result.listings, ...result.myListings, ...DEMO_LISTINGS].find(p => p.id === id); if (home) { setDetail(home); setCenter([home.lat, home.lng]); setZoom(14); setQuery(home.city); setSearchText(home.city); setSelectedHomeId(home.id); if (params.get("inquire") === "1") { setInitialInquiry(true); if (!result.session) setPanel("signin"); } } }
       if (params.get("new") === "1") { if (result.session) setListingForm(true); else setPanel("signin"); }
       if (requestedNav === "rentals" || requestedNav === "promotions") setNav(requestedNav);
