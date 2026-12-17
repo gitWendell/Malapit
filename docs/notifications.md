@@ -8,6 +8,8 @@ Rent reminders run on the existing five-minute Worker schedule, using Philippine
 
 Listing owners receive a reminder seven days after their last availability confirmation and another after twelve days. Confirming, pausing, renting, withdrawing or editing the listing suppresses queued reminders. Listings already hidden after 14 days do not get a late reminder. A billing pass that checks eight schedules defers listing reminders to the next pass. These are in-app and opt-in browser alerts; no email is sent.
 
+Signed-in renters can choose **Alert me** for a city under the search results, for up to five cities. When a listing in that city becomes published, a D1 trigger creates one alert per person and listing, excluding its owner. Reconfirming or resuming the same listing does not repeat the alert while the first one is retained. Alerts are per city, not per barangay, budget or property type. Turn them off under the same city or in **Saved**. Other people, including owners, cannot see who follows a city.
+
 ## Phone and browser alerts
 
 Choose **Turn on notifications** in the bell, then approve the browser permission. No permission prompt appears on page load. HTTPS and a browser with the Push API are required; use Chrome on Android for the first physical-device check. iPhone/iPad users need a supported home-screen web app. Each browser/device opts in independently. The optional **Send test alert** action targets only the current device and is limited to five per account per day, at least a minute apart. The result says queued, not delivered.

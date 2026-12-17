@@ -12,6 +12,8 @@ function item(row:Row):NotificationItem {
   let title:string=notificationCopy[row.kind][0],body:string=notificationCopy[row.kind][1],href=row.kind==="revoked"?"/?view=rentals":notificationHref(row.kind,row.target_id);
   if(!row.actionable&&(row.kind==="listing_due"||row.kind==="listing_urgent")){
     title="Listing availability reminder";body="Open your listings to check whether this place is showing in search.";
+  }else if(!row.actionable&&row.kind==="home_alert"){
+    title="Home no longer available";body="This home is not showing in search now. Browse other homes on the map.";href="/?view=explore";
   }else if(!row.actionable){
     title=row.kind==="invitation"?"Rental invitation updated":row.kind==="payment_reported"?"Payment report updated":"Rent bill updated";
     body="Open the record to check its current status and next steps.";

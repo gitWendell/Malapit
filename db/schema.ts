@@ -7,6 +7,9 @@ export const listings = sqliteTable("listings", {
   createdAt: text("created_at").notNull(), confirmedAt: text("confirmed_at").notNull(),
 });
 export const savedHomes = sqliteTable("saved_homes", { userId: text("user_id").notNull(), listingId: text("listing_id").notNull() }, table => [primaryKey({ columns: [table.userId, table.listingId] })]);
+export const homeAlerts = sqliteTable("home_alerts", {
+  userId: text("user_id").notNull(), city: text("city").notNull(), createdAt: text("created_at").notNull(),
+}, table => [primaryKey({ columns: [table.userId, table.city] })]);
 export const inquiries = sqliteTable("inquiries", {
   id: text("id").primaryKey(), listingId: text("listing_id").notNull(), listingTitle: text("listing_title").notNull(),
   ownerId: text("owner_id").notNull(), renterId: text("renter_id").notNull(), renterName: text("renter_name").notNull(),

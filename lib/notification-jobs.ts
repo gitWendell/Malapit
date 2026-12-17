@@ -8,7 +8,8 @@ import { sendWebPush, type VapidConfig } from "./web-push.ts";
 export const pushRecipientSql = `(n.user_id=s.user_id OR (n.user_id IS NULL AND n.recipient_email=s.email
   AND EXISTS(SELECT 1 FROM rental_connections c WHERE c.id=n.target_id AND c.invite_email=s.email AND c.status='pending' AND c.expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now'))
   AND NOT EXISTS(SELECT 1 FROM inquiry_rental_offers o WHERE o.connection_id=n.target_id AND o.target_renter_id<>s.user_id)))`;
-export const actionableNotificationSql = `(n.kind NOT IN ('bill','due_soon','due','overdue','invitation','payment_reported','listing_due','listing_urgent') OR
+export const actionableNotificationSql = `(n.kind NOT IN ('bill','due_soon','due','overdue','invitation','payment_reported','listing_due','listing_urgent','home_alert') OR
+  (n.kind='home_alert' AND EXISTS(SELECT 1 FROM listings l WHERE l.id=n.target_id AND l.status='published' AND l.confirmed_at>strftime('%Y-%m-%dT%H:%M:%fZ','now','-14 days'))) OR
   (n.kind IN ('listing_due','listing_urgent') AND EXISTS(SELECT 1 FROM listings l WHERE l.id=n.target_id AND l.owner_id=n.user_id AND l.status='published'
     AND n.id=n.kind||':'||l.id||':'||strftime('%s',l.confirmed_at) AND l.confirmed_at>strftime('%Y-%m-%dT%H:%M:%fZ','now','-14 days'))) OR
   (n.kind IN ('bill','due_soon','due','overdue') AND EXISTS(SELECT 1 FROM rental_bills b JOIN rental_connections c ON c.id=b.connection_id

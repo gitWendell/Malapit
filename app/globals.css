@@ -439,3 +439,7 @@
 .map-reset-button>svg{flex-shrink:0}
 .map-reset-button>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .map-reset-button:hover{background:var(--tint);border-color:var(--signal)}
+.home-alert{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:20px 0;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:#fff}
+.home-alert p{flex:1 1 200px;font-size:13px;line-height:1.6}
+.home-alert-list{margin:20px 0}.home-alert-list h3{font-size:15px;font-weight:600}.home-alert-list ul{list-style:none;margin:8px 0 0;padding:0}
+.home-alert-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;border-bottom:1px solid var(--line);font-size:13px}

@@ -7,6 +7,7 @@ export const notificationCopy = {
   viewing: ["Viewing update", "A viewing request changed. Open the conversation to check the time and next steps."],
   listing_due: ["Is your place still available?", "Confirm your listing's availability to keep it in search, or mark it as rented."],
   listing_urgent: ["Your listing will be hidden soon", "Confirm it is still available within two days to keep it in search."],
+  home_alert: ["A new home is listed", "A home is available in a city you follow. Open it to see the photos and costs."],
   inquiry: ["New rental inquiry", "A renter is interested in your place. Open the conversation to reply."],
   message: ["New rental message", "You have a new message in a rental conversation."],
   invitation: ["Rental details to review", "An owner has shared rental details with you. Review them before accepting."],
@@ -37,6 +38,7 @@ export const readNotificationsInput = z.union([
 export function notificationHref(kind: NotificationKind, target: string) {
   if(kind === "promotion") return "/?view=promotions&promotion=" + encodeURIComponent(target);
   if(kind === "listing_due" || kind === "listing_urgent") return "/?view=listings";
+  if(kind === "home_alert") return "/?view=explore&home=" + encodeURIComponent(target);
   if(kind === "device_test") return "/?view=notifications";
   if (kind === "inquiry" || kind === "message" || kind === "viewing") return "/?view=inbox&inquiry=" + encodeURIComponent(target);
   if (["invitation", "accepted", "declined", "revoked", "ended"].includes(kind)) return "/?view=rentals&invite=" + encodeURIComponent(target);

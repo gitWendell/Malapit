@@ -13,6 +13,7 @@ import InstallApp from "./install-app";
 import Notifications from "./notifications";
 import { isListingVisible, needsAvailabilityReminder } from "../lib/availability";
 import ListingForm from "./listing-form";
+import { CityHomeAlert, SavedHomeAlerts } from "./home-alerts";
 import Promotions from "./promotions";
 import { isSponsored, splitSponsored } from "../lib/promotions";
 import MyRentals from "./my-rentals";
@@ -23,7 +24,7 @@ import { listingMatchesRentalPlace, lookupRentalPlaces, popularRentalPlaces, res
 import { RELEASE_LABEL } from "../lib/release";
 import { rentalPath } from "../lib/public-rentals";
 
-const EMPTY_DATA: AppData = { session: null, listings: [], myListings: [], reviewListings: [], savedIds: [], inquiries: [], reports: [] };
+const EMPTY_DATA: AppData = { session: null, listings: [], myListings: [], reviewListings: [], savedIds: [], homeAlerts: [], inquiries: [], reports: [] };
 type Nav = "explore" | "saved" | "listings" | "inbox" | "review" | "rentals" | "promotions";
 type Filters = { type: string; maxPrice: number; beds: number; amenities: string[]; moveIn: string };
 const DEFAULT_FILTERS: Filters = { type: "All homes", maxPrice: 1000000, beds: -1, amenities: [], moveIn: "" };
@@ -209,6 +210,7 @@ export default function RentalApp() {
         <div className="collection-note"><Info size={14} /><span>{showDemo ? "Examples are fictional and cannot be rented." : <><strong>{RELEASE_LABEL}</strong> · Published listings only.</>}</span><button onClick={() => setShowDemo(v => !v)}>{showDemo ? "Hide examples" : "Preview example homes"}</button></div>
         {(bounds || filterCount > 0) && <div className="active-filters">{bounds && <button onClick={resetMapToSearch} aria-label="Clear map area and return to search">Map area<X size={12} /></button>}{filterCount > 0 && <button onClick={() => setFilters(DEFAULT_FILTERS)}>Clear {filterCount} filter{filterCount > 1 ? "s" : ""}<X size={12} /></button>}</div>}
         <div className="results-scroll">{!loaded && !loadError ? <div className="loading-inline" role="status"><LoaderCircle className="spin" />Loading rentals…</div> : matches.length ? <>{placement.sponsored.length>0&&<section className="sponsored-results" aria-label="Sponsored matching rentals"><h3 className="sponsored-results-heading"><Megaphone size={17}/>Sponsored matches</h3><p className="sponsored-results-description">Paid placements that match your search. Sponsorship does not verify a property.</p><div className="property-grid">{placement.sponsored.map(propertyCard)}</div></section>}{placement.organic.length>0&&<>{placement.sponsored.length>0&&<h3 className="organic-results-title">More matching rentals</h3>}<div className="property-grid">{placement.organic.map(propertyCard)}</div></>}</> : <Empty title={nav === "saved" ? "No saved rentals yet" : !showDemo && !filterCount && !bounds ? `No rentals listed${query ? ` in ${query}` : ""} yet` : "No matching rentals"} description={nav === "saved" ? "Tap the heart on a listing to save it here." : !showDemo && !filterCount && !bounds ? "Be among the first to list a place here, or explore rentals in another area." : "Try another area, increase your budget, or remove a filter."} action={<div className="empty-rental-actions"><button className="button primary" onClick={() => { if (nav === "saved") go("explore"); else { setFilters(DEFAULT_FILTERS); setBounds(null); search(""); } }}>{nav === "saved" ? "Browse rentals" : "Browse all rentals"}</button>{nav !== "saved" && !showDemo && <button className="button secondary" onClick={createListing}>List a place</button>}</div>} />}
+          {loaded && !loadError && (nav === "saved" ? <SavedHomeAlerts alerts={data.homeAlerts} refresh={async () => { await refresh(); }} notify={notify} /> : !showDemo && <CityHomeAlert city={searchedPlace?.city.label || query} alerts={data.homeAlerts} signedIn={!!data.session} onSignIn={() => setPanel("signin")} refresh={async () => { await refresh(); }} notify={notify} />)}
           <footer className="results-footer"><span>Malapit / Philippines</span><nav aria-label="Website information"><a href="/rentals">Browse by location</a><a href="/guide">How to use</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><button onClick={() => setPanel("about")}>About Malapit<ArrowRight size={12} /></button></nav></footer>
         </div>
       </section><section ref={mapPanel} className="map-pane" aria-label="Map search"><RentalMap listings={matches} center={center} zoom={zoom} viewRequest={mapViewRequest} selected={selectedHomeId} focusRequest={mapFocusRequest} hovered={hovered} onSelect={focusHome} onReset={resetMapToSearch} onBounds={b => { ++searchRequest.current; setBounds(b); setSuggestions(false); setPlaceLoading(false); setPlaceError(""); setActivePlace(-1); }} />
