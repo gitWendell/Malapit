@@ -42,7 +42,7 @@ For a performance report, use Chrome's built-in Lighthouse panel on a public pro
 4. Submit `https://malapit.pages.dev/sitemap.xml` in Sitemaps.
 5. Inspect a current property URL and check the rendered page. Review indexed pages, search queries and clicks after Google processes the site.
 
-Completed on December 2, 2026: the URL-prefix property `https://malapit.pages.dev/` is verified in the operator’s existing Google account, `casulwendell12@gmail.com`. Search Console Settings shows “You are a verified owner.” The Google-supplied file, `public/googledb4e852cf58b9a5a.html`, is deployed and was checked for an exact HTTP 200 response at the public site. The sitemap `https://malapit.pages.dev/sitemap.xml` was submitted, and Google displayed “Sitemap submitted successfully.” Search reports are still processing; submission is not proof that every page is indexed. Keep the verification file in future deployments. Publishing a sitemap helps discovery but does not guarantee indexing or a ranking.
+Completed on December 2, 2026: the URL-prefix property `https://malapit.pages.dev/` is verified in the operator’s existing Google account. Search Console Settings shows “You are a verified owner.” The Google-supplied file, `public/googledb4e852cf58b9a5a.html`, is deployed and was checked for an exact HTTP 200 response at the public site. The sitemap `https://malapit.pages.dev/sitemap.xml` was submitted, and Google displayed “Sitemap submitted successfully.” Search reports are still processing; submission is not proof that every page is indexed. Keep the verification file in future deployments. Publishing a sitemap helps discovery but does not guarantee indexing or a ranking.
 
 ## What to measure next
 

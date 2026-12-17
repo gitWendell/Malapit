@@ -7,13 +7,14 @@ export const isBillingMonth = (value: string) => /^\d{4}-(0[1-9]|1[0-2])$/.test(
 const civil = z.string().refine(isCivilDate, "Enter a valid date.");
 const daysBetween = (start: string, end: string) => (Date.parse(end + "T12:00:00Z") - Date.parse(start + "T12:00:00Z")) / 86400000;
 
-export const rentalBillInput = z.object({
+export const rentalBillFields = z.object({
   requestId: z.string().uuid(), connectionId: z.string().uuid(),
   month: z.string().refine(isBillingMonth, "Choose a valid billing month."),
   periodStart: civil, periodEnd: civil, dueDate: civil,
   amountCents: z.number().int().min(1, "Enter an amount greater than zero.").max(100000000, "A rent bill can be at most ₱1,000,000."),
   note: z.string().trim().max(500).default(""), detailsConfirmed: z.literal(true),
-}).superRefine((data, context) => {
+});
+export const rentalBillInput = rentalBillFields.superRefine((data, context) => {
   if (data.periodStart.slice(0, 7) !== data.month) context.addIssue({ code: "custom", path: ["periodStart"], message: "The covered period must start in the billing month." });
   if (data.periodEnd < data.periodStart) context.addIssue({ code: "custom", path: ["periodEnd"], message: "The covered period must end on or after its start." });
   if (daysBetween(data.periodStart, data.periodEnd) >= RENTAL_BILL_LIMITS.periodDays) context.addIssue({ code: "custom", path: ["periodEnd"], message: "A monthly rent bill can cover up to 31 days." });

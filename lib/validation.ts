@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { AMENITIES } from "./types";
-import { PILOT_LIMITS } from "./pilot-limits";
+import { AMENITIES } from "./types.ts";
+import { PILOT_LIMITS } from "./pilot-limits.ts";
 const text = (min: number, max: number) => z.string().trim().min(min).max(max);
 export const listingInput = z.object({
   title: text(8, 100), city: text(2, 80), neighborhood: text(2, 100), address: text(8, 240), lat: z.number().finite().min(4.5).max(21.5), lng: z.number().finite().min(116).max(127),

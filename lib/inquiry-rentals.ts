@@ -1,12 +1,12 @@
 import { z } from "zod";
 import { rentalUnitInput, type RentalStatus } from "./rentals.ts";
-import { rentalBillInput, billPeriodError, monthBounds } from "./rental-bills.ts";
+import { rentalBillFields, rentalBillInput, billPeriodError, monthBounds } from "./rental-bills.ts";
 
 export const inquiryRentalInput = z.object({
   requestId: z.string().uuid(), terms: rentalUnitInput,
-  firstBill: rentalBillInput.innerType().omit({ requestId: true, connectionId: true, detailsConfirmed: true }).superRefine((value, ctx) => {
+  firstBill: rentalBillFields.omit({ requestId: true, connectionId: true, detailsConfirmed: true }).superRefine((value, ctx) => {
     const parsed = rentalBillInput.safeParse({ ...value, requestId: "00000000-0000-4000-8000-000000000001", connectionId: "00000000-0000-4000-8000-000000000002", detailsConfirmed: true });
-    if (!parsed.success) for (const issue of parsed.error.issues) ctx.addIssue(issue);
+    if (!parsed.success) for (const issue of parsed.error.issues) ctx.addIssue({ ...issue });
   }),
   sharingConfirmed: z.literal(true),
 }).superRefine((value, ctx) => {

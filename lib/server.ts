@@ -1,3 +1,4 @@
+import "./validation-messages";
 import { and, eq, gte, or, desc } from "drizzle-orm";
 import { getDb } from "../db";
 import { listings } from "../db/schema";
